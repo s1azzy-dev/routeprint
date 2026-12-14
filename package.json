@@ -18,7 +18,7 @@
     "frontend:verify": "npm run frontend:format && npm run frontend:lint && npm run frontend:typecheck && npm run frontend:test && npm run frontend:build && npm run frontend:audit"
   },
   "devDependencies": {
-    "@fission-ai/openspec": "2.0.0",
+    "@fission-ai/openspec": "2.3.0",
     "@htmlacademy/eslint-plugin-jsx-a11y": "6.11.0",
     "@inertiajs/vite": "3.11.0",
     "@tailwindcss/vite": "4.3.5",
