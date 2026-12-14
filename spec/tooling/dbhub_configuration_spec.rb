@@ -35,7 +35,20 @@ RSpec.describe DbhubConfiguration do
     expect(config.scan('default_tools_approval_mode = "prompt"').size).to eq(4)
     expect(config.scan(/tools\.apply_changes\]\s+approval_mode = "prompt"/).size).to eq(2)
     expect(root.join(".codex/rules/dbhub.rules").read).to include('"dbhub-setup"', 'decision="prompt"')
-    expect(root.join(".github/workflows/ci.yml").read).to include("make dbhub-verify")
+  end
+
+  it "runs DBHub integration only for relevant pull requests and main pushes" do
+    workflows = root.join(".github/workflows")
+    expect(workflows.join("ci.yml").read).not_to include("make dbhub-verify")
+
+    workflow = YAML.safe_load_file(workflows.join("dbhub.yml"), aliases: true)
+    events = workflow.fetch("on")
+    paths = events.fetch("pull_request").fetch("paths")
+    expect(events.fetch("push")).to include("branches" => [ "main" ], "paths" => paths)
+    expect(paths).to include("ops/dbhub/**", ".codex/config.toml", "docker-compose.yml", "db/migrate/**", "db/*structure.sql")
+    expect(paths).not_to include("**")
+    steps = workflow.dig("jobs", "local_database_access", "steps")
+    expect(steps).to include(a_hash_including("run" => "make dbhub-verify"))
   end
 
   it "uses a DBHub read manifest and the bundled MCP transport" do
