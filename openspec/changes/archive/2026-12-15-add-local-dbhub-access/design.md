@@ -9,8 +9,8 @@ tables in development's public schema and no RLS there. Compose publishes
 developer confirmed the current dev data is disposable. Treat all records
 as private regardless. Recheck the target before rollout.
 
-Use [Development](../../../docs/DEVELOPMENT.md), [Quality and Security](../../../docs/QUALITY_SECURITY.md)
-and [ADR 0011](../../../docs/adr/0011-local-agent-database-access.md). No
+Use [Development](../../../../docs/DEVELOPMENT.md), [Quality and Security](../../../../docs/QUALITY_SECURITY.md)
+and [ADR 0011](../../../../docs/adr/0011-local-agent-database-access.md). No
 active catalog change owns this integration.
 
 ## Goals / Non-Goals

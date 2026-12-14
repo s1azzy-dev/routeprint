@@ -50,3 +50,7 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# Local-only inspection tools and agent policy.
+/ops/dbhub
+/.codex

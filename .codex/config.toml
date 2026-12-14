@@ -10,3 +10,105 @@ exclude = [
   "AWS_*",
   "GOOGLE_*",
 ]
+
+[mcp_servers.agent_dev_ro]
+command = "./ops/dbhub/launch"
+args = ["agent_dev_ro"]
+required = false
+startup_timeout_sec = 45
+tool_timeout_sec = 18
+default_tools_approval_mode = "prompt"
+enabled_tools = ["execute_sql","explain_sql","search_objects","table_ddl","catalog_counts","airport_lookup","missing_zones","import_status","grouped_failures"]
+[mcp_servers.agent_dev_ro.tools.execute_sql]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_ro.tools.explain_sql]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_ro.tools.search_objects]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_ro.tools.table_ddl]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_ro.tools.catalog_counts]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_ro.tools.airport_lookup]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_ro.tools.missing_zones]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_ro.tools.import_status]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_ro.tools.grouped_failures]
+approval_mode = "approve"
+output_token_limit = 4096
+
+[mcp_servers.agent_test_ro]
+command = "./ops/dbhub/launch"
+args = ["agent_test_ro"]
+required = false
+startup_timeout_sec = 45
+tool_timeout_sec = 18
+default_tools_approval_mode = "prompt"
+enabled_tools = ["execute_sql","explain_sql","search_objects","table_ddl","catalog_counts","airport_lookup","missing_zones","import_status","grouped_failures"]
+[mcp_servers.agent_test_ro.tools.execute_sql]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_ro.tools.explain_sql]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_ro.tools.search_objects]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_ro.tools.table_ddl]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_ro.tools.catalog_counts]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_ro.tools.airport_lookup]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_ro.tools.missing_zones]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_ro.tools.import_status]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_ro.tools.grouped_failures]
+approval_mode = "approve"
+output_token_limit = 4096
+
+[mcp_servers.agent_dev_rw]
+command = "./ops/dbhub/launch"
+args = ["agent_dev_rw"]
+required = false
+startup_timeout_sec = 45
+tool_timeout_sec = 135
+default_tools_approval_mode = "prompt"
+enabled_tools = ["preview_changes","apply_changes"]
+[mcp_servers.agent_dev_rw.tools.preview_changes]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_dev_rw.tools.apply_changes]
+approval_mode = "prompt"
+output_token_limit = 4096
+
+[mcp_servers.agent_test_rw]
+command = "./ops/dbhub/launch"
+args = ["agent_test_rw"]
+required = false
+startup_timeout_sec = 45
+tool_timeout_sec = 135
+default_tools_approval_mode = "prompt"
+enabled_tools = ["preview_changes","apply_changes"]
+[mcp_servers.agent_test_rw.tools.preview_changes]
+approval_mode = "approve"
+output_token_limit = 4096
+[mcp_servers.agent_test_rw.tools.apply_changes]
+approval_mode = "prompt"
+output_token_limit = 4096

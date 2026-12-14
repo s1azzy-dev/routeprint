@@ -1,0 +1,37 @@
+name: DBHub
+
+"on":
+  pull_request:
+    paths: &dbhub_paths
+      - .github/workflows/dbhub.yml
+      - ops/dbhub/**
+      - .codex/config.toml
+      - .codex/rules/dbhub.rules
+      - spec/tooling/dbhub_configuration_spec.rb
+      - spec/rails_helper.rb
+      - Makefile
+      - docker-compose.yml
+      - Dockerfile*
+      - .dockerignore
+      - bin/docker-entrypoint
+      - config/database.yml
+      - db/migrate/**
+      - db/queue_migrate/**
+      - db/*structure.sql
+  push:
+    branches: [ main ]
+    paths: *dbhub_paths
+
+permissions:
+  contents: read
+
+jobs:
+  local_database_access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Verify isolated PostgreSQL and MCP lifecycle
+        run: make dbhub-verify
+      - name: Check SQL dumps
+        run: git diff --exit-code -- db/structure.sql db/queue_structure.sql

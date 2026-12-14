@@ -1,0 +1,10 @@
+{
+  "airports": "place_id operational_status iata_code icao_code",
+  "countries": "id code name continent_code",
+  "country_names": "id country_id locale name",
+  "places": "id kind name municipality_name country_code region_code continent_code location time_zone country_id",
+  "place_names": "id place_id locale name updated_at",
+  "import_sources": "id key",
+  "import_runs": "id source_id status total_item_count completed_item_count failed_item_count issue_count started_at finished_at error_code created_at",
+  "import_issues": "id run_id stage code severity status created_at"
+}

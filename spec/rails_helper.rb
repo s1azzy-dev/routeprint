@@ -14,6 +14,17 @@ require "shoulda/matchers"
 
 Dir[Rails.root.join("spec/support/**/*.rb")].sort.each { |file| require file }
 
+# Keep a dedicated session across schema maintenance and transactional tests.
+# A non-blocking exclusive lock in the fixture writer rejects concurrent edits.
+ActiveRecord::Base.connection_pool.with_connection do |connection|
+  if connection.select_value("SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = 'agent_test_rw' AND rolcanlogin)")
+    settings = connection.raw_connection.conninfo_hash.slice(:host, :port, :user, :password, :dbname)
+    guard = PG.connect(settings)
+    guard.exec("SELECT pg_advisory_lock_shared(730041)")
+    at_exit { guard.close unless guard.finished? }
+  end
+end
+
 begin
   ActiveRecord::Migration.maintain_test_schema!
 rescue ActiveRecord::PendingMigrationError => error

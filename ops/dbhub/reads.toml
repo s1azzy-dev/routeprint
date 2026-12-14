@@ -1,0 +1,74 @@
+# The launcher adds the single local source in private tmpfs.
+[[tools]]
+name = "execute_sql"
+source = "local"
+readonly = true
+max_rows = 100
+
+[[tools]]
+name = "explain_sql"
+source = "local"
+
+[[tools]]
+name = "catalog_counts"
+source = "local"
+readonly = true
+description = "Count airports, countries and places."
+statement = """
+SELECT (SELECT count(*) FROM airports) airports,
+       (SELECT count(*) FROM countries) countries,
+       (SELECT count(*) FROM places) places
+"""
+
+[[tools]]
+name = "missing_zones"
+source = "local"
+readonly = true
+description = "List places missing a time zone."
+statement = "SELECT id, name, country_code FROM places WHERE time_zone IS NULL ORDER BY id LIMIT 100"
+
+[[tools]]
+name = "import_status"
+source = "local"
+readonly = true
+description = "Recent import runs and failure counts."
+statement = """
+SELECT r.id, s.key, r.status, r.started_at, r.finished_at, r.failed_item_count, r.error_code
+FROM import_runs r JOIN import_sources s ON s.id=r.source_id ORDER BY r.id DESC LIMIT 100
+"""
+
+[[tools]]
+name = "grouped_failures"
+source = "local"
+readonly = true
+description = "Group import issues by stage and code."
+statement = "SELECT stage, code, count(*) FROM import_issues GROUP BY stage, code ORDER BY count(*) DESC LIMIT 100"
+
+[[tools]]
+name = "airport_lookup"
+source = "local"
+readonly = true
+description = "Find airports by IATA or ICAO code."
+parameters = [{ name = "code", type = "string", description = "Airport code", required = true }]
+statement = """
+SELECT place_id, iata_code, icao_code, name FROM airports JOIN places ON id=place_id
+WHERE iata_code=upper($1) OR icao_code=upper($1) LIMIT 100
+"""
+
+# The unrestricted built-in search also enumerates private schemas and comments.
+[[tools]]
+name = "catalog_metadata"
+source = "local"
+readonly = true
+description = "Live approved columns, types, keys, constraints and indexes."
+parameters = [{ name = "table", type = "string", description = "Approved table", required = true }]
+statement = """
+SELECT 'live' AS source, 'column' AS kind, attname AS name, format_type(atttypid, atttypmod) AS definition
+FROM pg_attribute WHERE attrelid=('public.' || $1)::regclass AND attnum > 0 AND NOT attisdropped
+AND has_column_privilege(attrelid, attnum, 'SELECT')
+UNION ALL SELECT 'live', 'constraint', conname, pg_get_constraintdef(oid)
+FROM pg_constraint WHERE conrelid=('public.' || $1)::regclass AND contype IN ('p','f','u')
+UNION ALL SELECT 'live', 'index', indexrelid::regclass::text, pg_get_indexdef(indexrelid)
+FROM pg_index WHERE indrelid=('public.' || $1)::regclass AND indpred IS NULL AND indexprs IS NULL
+LIMIT 100
+"""

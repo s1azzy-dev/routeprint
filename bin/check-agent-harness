@@ -159,8 +159,13 @@ def check_codex_rules(root, errors)
   banned = %w[docker compose bundle exec rspec]
 
   root.join(".codex/rules").glob("**/*").select(&:file?).each do |path|
+    # Explicitly prompting for privileged access is a safeguard. Keep
+    # rejecting any other raw container command, including an allow rule.
+    contents = path.read.lines.reject do |line|
+      line.strip == 'prefix_rule(pattern=["docker", "compose", ["exec", "run", "-f"]], decision="prompt")'
+    end.join
     banned.each do |token|
-      next unless path.read.match?(/(?<![\w-])#{Regexp.escape(token)}(?![\w-])/)
+      next unless contents.match?(/(?<![\w-])#{Regexp.escape(token)}(?![\w-])/)
 
       errors << "#{path.relative_path_from(root)}: stale raw command token #{token}"
     end

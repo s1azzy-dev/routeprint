@@ -24,12 +24,6 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 4. Add App in the Air import from sanitized sample export files.
 5. Add CSV/JSON export.
 
-### Local database access
-
-- Implement the [DBHub rollout plan](../openspec/changes/add-local-dbhub-access/tasks.md)
-  for repeatable local development and test access. Start with restricted
-  reads, then enable controlled writes after verifying isolation.
-
 ### Form feedback and sign-in
 
 - Make validation errors stand out across forms. Review shadcn/ui guidance

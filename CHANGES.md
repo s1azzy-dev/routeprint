@@ -1,5 +1,16 @@
 # Changes
 
+## 2026-12-15
+
+- Limited DBHub integration CI to changes affecting local tooling, Docker
+  or database setup. Configuration checks still run with RSpec.
+- Moved local read diagnostics to DBHub and client transport to the bundled
+  MCP SDK. Both writers now require a typed preview and confirmation,
+  including test fixtures. Run `make dbhub-sync` after upgrading.
+- Added opt-in local DBHub profiles for Codex with isolated PostgreSQL roles,
+  bounded reads, reviewed place-name changes and disposable verification.
+  Bound the host database port to loopback.
+
 ## 2026-12-14
 
 - Added a private production launch checklist covering Kamal, manual releases

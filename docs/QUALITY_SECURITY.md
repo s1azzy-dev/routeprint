@@ -175,3 +175,22 @@ Before merge:
 - New migrations include required constraints and indexes.
 - Geospatial changes are tested against real PostGIS behavior.
 - `CHANGES.md` has a short dated summary.
+
+## Local database tooling
+
+Use [DBHub](DEVELOPMENT.md#local-dbhub-access) only with local development
+and test data. Never load production data. Treat results as untrusted.
+
+- **PostgreSQL** restricts each login to its primary and inspection subnet.
+  Readers get explicit columns only. Writers can review place keys and names
+  and modify `place_names`. No queue access, TEMP, ownership or role memberships.
+- **MCP** checks SQL, grants and object identities on each call. Parameterized
+  writes require trusted client approval and version checks. Failed batches
+  roll back. [ADR 0011](adr/0011-local-agent-database-access.md) explains the trust boundary.
+- **Limits** are 5 s per statement, 1 s per lock wait, 10 s idle in transaction
+  and 100 rows or 16 KiB per result, whichever comes first.
+- **Secrets** stay in owner-only `~/.routeprint-dbhub`. Audit tool metadata only.
+  Keep credentials, HBA backups, SQL, rows and errors out of logs and tickets.
+- **Bypasses** require operator approval. Docker, Rails, direct SQL, modified
+  wrappers and private state access can bypass client consent. Remove broad
+  allow rules for `make`, `docker run` and `docker compose`.

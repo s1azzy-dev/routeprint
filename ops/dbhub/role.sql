@@ -1,0 +1,14 @@
+ALTER ROLE @role@ RESET ALL;
+ALTER ROLE @role@ NOINHERIT CONNECTION LIMIT 12;
+ALTER ROLE @role@ SET default_transaction_read_only = @readonly@;
+ALTER ROLE @role@ SET search_path = pg_catalog, public;
+ALTER ROLE @role@ SET statement_timeout = '5s';
+ALTER ROLE @role@ SET lock_timeout = '1s';
+ALTER ROLE @role@ SET idle_in_transaction_session_timeout = '10s';
+ALTER ROLE @role@ SET log_statement = 'none';
+ALTER ROLE @role@ SET log_min_error_statement = 'panic';
+ALTER ROLE @role@ SET log_min_duration_statement = -1;
+ALTER ROLE @role@ SET log_parameter_max_length_on_error = 0;
+SET password_encryption = 'scram-sha-256';
+SET log_statement = 'none';
+SET log_min_error_statement = 'panic';
