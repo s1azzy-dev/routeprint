@@ -21,7 +21,7 @@ services:
       context: .
       dockerfile: Dockerfile.dev
       args:
-        RUBY_VERSION: "4.0.9"
+        RUBY_VERSION: "4.0.10"
         NODE_VERSION: "26.13.0"
     command: >
       bash -lc "npm ci &&
@@ -58,7 +58,7 @@ services:
       context: .
       dockerfile: Dockerfile.dev
       args:
-        RUBY_VERSION: "4.0.9"
+        RUBY_VERSION: "4.0.10"
         NODE_VERSION: "26.13.0"
     command: >
       bash -lc "bundle install &&

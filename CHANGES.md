@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-12-14
+
+- Updated Ruby to 4.0.10 across local tooling, containers, and CI. Updated
+  Brakeman, Addressable, msgpack, net-ssh, Puma, Rack, websocket-driver, and
+  websocket-extensions to resolve the Ruby security checks.
+- Refreshed frontend dependencies, including Vite, Tailwind, MapLibre, and
+  Vitest. Overrode OpenSpec 1.16.0's pinned cross-spawn with 7.1.2 to clear
+  the npm audit findings. TypeScript 7 and ESLint 10 remain outside the
+  supported peer ranges of typescript-eslint and the React and JSX a11y plugins.
+
 ## 2026-11-12
 
 - Show private flight routes on the home map with great-circle arcs, a count
