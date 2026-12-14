@@ -5,8 +5,12 @@
 - Updated Ruby to 4.0.10 across local tooling, containers, and CI. Updated
   Brakeman, Addressable, msgpack, net-ssh, Puma, Rack, websocket-driver, and
   websocket-extensions to resolve the Ruby security checks.
+- Updated all compatible gems, including inertia_rails 3.24.0 and yabi 0.3.0.
+  Aligned RubyGems and Bundler at 4.1.2, Node at 26.15.0 LTS, and npm at 12.2.3.
+- Updated OpenSpec to 2.0.0 and refreshed the seven workflow references.
+  Later versions pull in a vulnerable tar release through skills.
 - Refreshed frontend dependencies, including Vite, Tailwind, MapLibre, and
-  Vitest. Overrode OpenSpec 1.16.0's pinned cross-spawn with 7.1.2 to clear
+  Vitest. Overrode OpenSpec 2.0.0's pinned cross-spawn with 7.1.2 to clear
   the npm audit findings. TypeScript 7 and ESLint 10 remain outside the
   supported peer ranges of typescript-eslint and the React and JSX a11y plugins.
 

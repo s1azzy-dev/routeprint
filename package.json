@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "26.13.0",
-    "npm": "12.2.1"
+    "node": "26.15.0",
+    "npm": "12.2.3"
   },
   "scripts": {
     "openspec:validate": "bin/openspec validate --all --strict",
@@ -18,7 +18,7 @@
     "frontend:verify": "npm run frontend:format && npm run frontend:lint && npm run frontend:typecheck && npm run frontend:test && npm run frontend:build && npm run frontend:audit"
   },
   "devDependencies": {
-    "@fission-ai/openspec": "1.16.0",
+    "@fission-ai/openspec": "2.0.0",
     "@inertiajs/vite": "3.11.0",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
@@ -62,9 +62,9 @@
     "vaul": "^1.1.2"
   },
   "overrides": {
-    "@fission-ai/openspec@1.16.0": {
+    "@fission-ai/openspec@2.0.0": {
       "cross-spawn": "7.1.2"
     }
   },
-  "packageManager": "npm@12.2.1"
+  "packageManager": "npm@12.2.3"
 }

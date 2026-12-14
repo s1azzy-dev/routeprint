@@ -19,11 +19,11 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: "26.13.0"
+          node-version: "26.15.0"
           cache: npm
 
       - name: Install OpenSpec
-        run: npm install --global npm@12.2.1 && npm ci
+        run: npm install --global npm@12.2.3 && npm ci
 
       - name: Validate specifications
         run: make openspec-validate
@@ -67,11 +67,11 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: "26.13.0"
+          node-version: "26.15.0"
           cache: npm
 
       - name: Install frontend dependencies
-        run: npm install --global npm@12.2.1 && npm ci
+        run: npm install --global npm@12.2.3 && npm ci
 
       - name: Check frontend formatting
         run: npm run frontend:format
@@ -162,11 +162,11 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: "26.13.0"
+          node-version: "26.15.0"
           cache: npm
 
       - name: Install frontend dependencies
-        run: npm install --global npm@12.2.1 && npm ci
+        run: npm install --global npm@12.2.3 && npm ci
 
       - name: Prepare test database
         run: bin/rails db:prepare

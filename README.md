@@ -67,8 +67,8 @@ Default host ports:
 The initialized project currently includes:
 
 - Rails 8.1.4.1
-- Ruby 4.0.10 with RubyGems/Bundler 4.0.23
-- Node 26.13.0 LTS with npm 12.2.1
+- Ruby 4.0.10 with RubyGems/Bundler 4.1.2
+- Node 26.15.0 LTS with npm 12.2.3
 - PostgreSQL 18.6 with PostGIS 3.6.4 (the same image digest in Compose and CI)
 - Inertia Rails
 - React 19.3.1
@@ -79,7 +79,7 @@ The initialized project currently includes:
 - RSpec, SimpleCov, RuboCop
 - Vitest 5.1.2 and React Testing Library
 - Brakeman and bundler-audit
-- OpenSpec 1.16.0
+- OpenSpec 2.0.0
 - Debian 13 (Trixie) application containers, Docker Compose and devcontainer support
 - Authentication, sessions, registration, sign-in/sign-out, and password reset
 - Protected dashboard

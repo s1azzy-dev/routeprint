@@ -9,9 +9,9 @@
 
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version
 ARG RUBY_VERSION=4.0.10
-ARG RUBYGEMS_VERSION=4.0.23
-ARG NODE_VERSION=26.13.0
-ARG NPM_VERSION=12.2.1
+ARG RUBYGEMS_VERSION=4.1.2
+ARG NODE_VERSION=26.15.0
+ARG NPM_VERSION=12.2.3
 FROM docker.io/library/node:$NODE_VERSION-trixie-slim AS node
 ARG NPM_VERSION
 RUN npm install --global npm@${NPM_VERSION} && npm cache clean --force
