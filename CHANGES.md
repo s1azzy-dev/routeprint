@@ -2,6 +2,11 @@
 
 ## 2026-12-14
 
+- Upgraded ESLint to 10.17.0. Removed the unused React plugin and switched
+  JSX accessibility checks to the HTML Academy fork. Enabled React Hooks
+  checks alongside typed linting and accessibility rules.
+- Read carousel navigation state from Embla and unsubscribe from both
+  selection and reinitialization events on unmount.
 - Updated Ruby to 4.0.10 across local tooling, containers, and CI. Updated
   Brakeman, Addressable, msgpack, net-ssh, Puma, Rack, websocket-driver, and
   websocket-extensions to resolve the Ruby security checks.
@@ -11,8 +16,8 @@
   Later versions pull in a vulnerable tar release through skills.
 - Refreshed frontend dependencies, including Vite, Tailwind, MapLibre, and
   Vitest. Overrode OpenSpec 2.0.0's pinned cross-spawn with 7.1.2 to clear
-  the npm audit findings. TypeScript 7 and ESLint 10 remain outside the
-  supported peer ranges of typescript-eslint and the React and JSX a11y plugins.
+  the npm audit findings. TypeScript 7 remains outside the supported peer
+  range of typescript-eslint.
 
 ## 2026-11-12
 

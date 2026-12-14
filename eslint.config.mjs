@@ -1,10 +1,10 @@
+import jsxA11y from "@htmlacademy/eslint-plugin-jsx-a11y"
+import { defineConfig } from "eslint/config"
 import eslintConfigPrettier from "eslint-config-prettier"
-import jsxA11y from "eslint-plugin-jsx-a11y"
-import react from "eslint-plugin-react"
 import reactHooks from "eslint-plugin-react-hooks"
 import tseslint from "typescript-eslint"
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: [
       "app/assets/builds/**",
@@ -20,9 +20,9 @@ export default tseslint.config(
       "vendor/**",
     ],
   },
-  ...tseslint.configs.recommendedTypeChecked,
   {
     files: ["app/frontend/**/*.{ts,tsx}", "vite.config.ts"],
+    extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -31,16 +31,13 @@ export default tseslint.config(
     },
   },
   {
+    files: ["app/frontend/**/*.{ts,tsx}"],
+    extends: [reactHooks.configs.flat.recommended],
+    rules: { "react-hooks/exhaustive-deps": "error" },
+  },
+  {
     files: ["app/frontend/**/*.tsx"],
-    ...react.configs.flat.recommended,
-    ...react.configs.flat["jsx-runtime"],
-    ...reactHooks.configs.flat.recommended,
-    ...jsxA11y.flatConfigs.recommended,
-    settings: {
-      react: {
-        version: "detect",
-      },
-    },
+    extends: [jsxA11y.flatConfigs.recommended],
   },
   eslintConfigPrettier,
 )
