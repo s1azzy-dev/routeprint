@@ -12,11 +12,11 @@ gem "propshaft"
 gem "pg", "~> 1.7"
 gem "activerecord-postgis-adapter"
 # Use the Puma web server [https://github.com/puma/puma]
-gem "puma", ">= 8.0.2"
+gem "puma", ">= 8.1.2"
 # Build the application-owned frontend with Vite.
 gem "vite_rails", "3.11.1"
 # Deliver React pages through Rails routes and controllers.
-gem "inertia_rails", "3.23.0"
+gem "inertia_rails", "3.24.0"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 gem "pagy", "~> 43.8"
@@ -86,4 +86,4 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "yabi", "~> 0.2.0"
+gem "yabi", "~> 0.3.0"

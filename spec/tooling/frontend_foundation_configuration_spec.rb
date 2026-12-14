@@ -19,10 +19,10 @@ RSpec.describe FrontendFoundationConfiguration do
       "react-dom" => "19.3.1",
     )
     expect(package.fetch("devDependencies")).to include(
-      "@tailwindcss/vite" => "4.3.4",
+      "@tailwindcss/vite" => "4.3.5",
       "typescript" => "6.0.3",
-      "vite" => "8.3.6",
-      "vitest" => "5.1.0",
+      "vite" => "8.4.2",
+      "vitest" => "5.1.2",
     )
   end
 

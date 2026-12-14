@@ -17,9 +17,9 @@ RSpec.describe OpenSpecConfiguration do
   it "pins Node and OpenSpec versions" do
     package = JSON.parse(root.join("package.json").read)
 
-    expect(root.join(".tool-versions").read).to include("nodejs 26.13.0")
-    expect(package.dig("engines", "node")).to eq("26.13.0")
-    expect(package.dig("devDependencies", "@fission-ai/openspec")).to eq("1.16.0")
+    expect(root.join(".tool-versions").read).to include("nodejs 26.15.0")
+    expect(package.dig("engines", "node")).to eq("26.15.0")
+    expect(package.dig("devDependencies", "@fission-ai/openspec")).to eq("2.0.0")
   end
 
   it "layers feature specifications over the repository harness" do
