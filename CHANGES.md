@@ -20,6 +20,8 @@
   Vitest. Overrode OpenSpec 2.0.0's pinned cross-spawn with 7.1.2 to clear
   the npm audit findings. TypeScript 7 remains outside the supported peer
   range of typescript-eslint.
+- Documented the proposed local DBHub access model and recorded sign-in,
+  flight entry, map and catalog import issues observed in development.
 
 ## 2026-11-12
 
