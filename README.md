@@ -24,6 +24,7 @@ travel data under your control.
 | Bootstrap completion plan and evidence | [`docs/INITIALIZATION_PLAN.md`](docs/INITIALIZATION_PLAN.md) |
 | Current feature specifications and active changes | [`openspec/`](openspec/) |
 | Prioritized unimplemented work | [`docs/TODO.md`](docs/TODO.md) |
+| Private deployment and launch readiness | [`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md) |
 | Architecture decisions | [`docs/adr/README.md`](docs/adr/README.md) |
 | Frontend design workflow | [`docs/frontend/DESIGN_GUIDE.md`](docs/frontend/DESIGN_GUIDE.md) |
 | Change history | [`CHANGES.md`](CHANGES.md) |

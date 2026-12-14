@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Added a private production launch checklist covering Kamal, manual releases
+  from main, background jobs, initial imports, rollback and backup recovery.
 - Updated actions/setup-node to 7.2.0 in the specifications, frontend, and
   Rails test jobs to reduce GitHub API requests for the Node manifest.
 - Upgraded ESLint to 10.17.0. Removed the unused React plugin and switched

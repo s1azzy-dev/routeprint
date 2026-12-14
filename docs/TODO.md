@@ -11,6 +11,11 @@ Before starting an item:
    architecture decision is required.
 3. Remove the item after the change is implemented and archived.
 
+## Private production launch
+
+Use the [production checklist](PRODUCTION_CHECKLIST.md) for the first
+owner-only deployment and recovery rehearsal. Public access remains in P2.
+
 ## P1: Flight History MVP
 
 2. Add travel statistics to the flight map.
