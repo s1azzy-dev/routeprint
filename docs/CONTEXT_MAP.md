@@ -115,6 +115,7 @@ workflow. Load only the routed skill plus the rows named by this map.
 | --- | --- |
 | Agent operating contract | `AGENTS.md` |
 | Context loading | `docs/CONTEXT_MAP.md` |
+| Local DBHub access | `ops/dbhub/`, `docs/DEVELOPMENT.md` (Local DBHub access), `docs/QUALITY_SECURITY.md` (Local database tooling), ADR 0011 |
 | Workflow, permissions, verification | `docs/DEVELOPMENT.md` |
 | Product, architecture, domain, database boundaries | `docs/FOUNDATIONS.md` |
 | Security/testing/risk gates | `docs/QUALITY_SECURITY.md` |

@@ -1,0 +1,12 @@
+# Explicit operator boundaries, even if a broader user rule allows Make.
+prefix_rule(
+    pattern=["make", ["dbhub-setup", "dbhub-sync", "dbhub-rotate", "dbhub-disable", "dbhub-rebuild-dev", "dbhub-verify"]],
+    decision="prompt",
+    justification="Operator-only DBHub provisioning, credential and database changes",
+)
+prefix_rule(pattern=["docker", "compose", ["exec", "run", "-f"]], decision="prompt")
+prefix_rule(
+    pattern=[["psql", "pg_restore", "dropdb", "ops/dbhub/launch", "./ops/dbhub/launch"]],
+    decision="prompt",
+    justification="Use approved project MCP tools for local inspection",
+)

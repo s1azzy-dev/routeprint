@@ -29,7 +29,7 @@ None. The existing bootstrap and Rails application contracts remain in place.
 
 ## Impact
 
-Level 3, high risk. [ADR 0011](../../../docs/adr/0011-local-agent-database-access.md)
+Level 3, high risk. [ADR 0011](../../../../docs/adr/0011-local-agent-database-access.md)
 records the durable boundary between PostgreSQL, local tooling and Codex.
 Changes touch Compose, Make, PostgreSQL access rules, DBHub configuration,
 agent permissions and tooling tests. DBHub is a local development dependency.

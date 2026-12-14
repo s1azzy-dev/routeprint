@@ -223,3 +223,27 @@ frontend-outdated:
 
 outdated:
 	$(APP) bin/check-outdated
+
+# Opt-in host orchestration.
+.PHONY: dbhub-setup dbhub-doctor dbhub-sync dbhub-verify dbhub-rotate dbhub-disable dbhub-rebuild-dev
+
+dbhub-setup:
+	@python3 -IB ops/dbhub/control.py setup
+
+dbhub-doctor:
+	@python3 -IB ops/dbhub/control.py doctor
+
+dbhub-sync:
+	@python3 -IB ops/dbhub/control.py sync
+
+dbhub-verify:
+	@python3 -IB ops/dbhub/control.py verify
+
+dbhub-rotate:
+	@python3 -IB ops/dbhub/control.py rotate
+
+dbhub-disable:
+	@python3 -IB ops/dbhub/control.py disable
+
+dbhub-rebuild-dev:
+	@python3 -IB ops/dbhub/control.py rebuild-dev

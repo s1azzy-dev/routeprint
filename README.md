@@ -40,6 +40,10 @@ make doctor
 make agent-verify-fast
 ```
 
+Optional local database inspection for Codex uses `make dbhub-setup` on
+the host, then a fresh trusted Routeprint thread. See [access, recovery
+and destructive rebuild scope](docs/DEVELOPMENT.md).
+
 Useful local targets:
 
 - `make up` - start local containers in the foreground
@@ -71,6 +75,7 @@ The initialized project currently includes:
 - Ruby 4.0.10 with RubyGems/Bundler 4.1.2
 - Node 26.15.0 LTS with npm 12.2.3
 - PostgreSQL 18.6 with PostGIS 3.6.4 (the same image digest in Compose and CI)
+- Optional DBHub 2.2.0 for local Codex reads and confirmed place-name changes
 - Inertia Rails
 - React 19.3.1
 - TypeScript 6.0.3

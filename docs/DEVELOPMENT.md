@@ -635,3 +635,43 @@ When work is complete, summarize:
 - Verification commands run and their result.
 - Known remaining failures or skipped checks.
 - PR, commit, or branch details when applicable.
+
+## Local DBHub access
+
+DBHub starts on demand, independently of the app stack. Use a uniquely named,
+trusted checkout, Python 3.9+, Compose 2.24.4+ with a local Unix socket,
+one stack on 127.0.0.1:5433 and no `.env` or Compose/DB overrides.
+
+1. Outside RSpec, run `make dbhub-setup` from the repo root. It prepares
+   development and test without deleting records or seeding fixtures.
+2. Open a fresh trusted Codex thread. To check discovery with the Codex CLI,
+   run `python3 -IB ops/dbhub/codex_smoke.py`.
+
+| Operator command | When to use it |
+| --- | --- |
+| `make dbhub-doctor` | Diagnose login, grant, policy or discovery failures. |
+| `make dbhub-sync` | After migrations, `db:prepare`, test schema reloads or network, profile or policy changes. |
+| `make dbhub-rotate` | Replace all four credentials and disconnect clients. |
+| `make dbhub-disable` | Close sessions, disable logins, restore HBA/TEMP and remove credentials. Rerun setup to enable. |
+| `make dbhub-verify` | Test isolation, limits, transactions and recovery on synthetic data. |
+| `make dbhub-rebuild-dev` | **Erases the entire development primary.** Stop web and workers and clear pending jobs first. |
+
+Wait for RSpec before repairs. If HBA, volume or ownership checks fail,
+inspect the target and preserve recovery files. Restart clients after maintenance.
+
+- **Read** with the matching [Codex profile](../.codex/config.toml). Prefer
+  [diagnostics](../ops/dbhub/reads.toml) or `search_objects` (live schema).
+  `table_ddl` shows checked-in DDL. `execute_sql` and `explain_sql` accept
+  one SELECT over [approved columns](../ops/dbhub/columns.json).
+- **Edit place names** with `preview_changes` (count 1–10, place UUID, en/ru,
+  insert/update/delete, normalized name or empty for delete). Review the database,
+  keys, values and versions. Pass the exact result to `apply_changes` and confirm.
+  Preview again after a conflict, one use or two minutes. If the commit is
+  uncertain, check actual state before retrying.
+- **Test writes** require the same approval, place `DBHub fixture`
+  (`dbdb0000-0000-4000-8000-000000000001`) and names starting with `DBHub: `.
+  Only isolated verification seeds this place.
+
+For other trusted clients, use the absolute path to `ops/dbhub/launch` with
+one fixed profile and its tool allowlist. Register readers only unless the
+client supports per-call review and MCP confirmation forms.

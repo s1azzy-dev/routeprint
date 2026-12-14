@@ -1,6 +1,7 @@
 # ADR 0011: Local agent database access
 
-- Status: Proposed
+- Status: Accepted
+- Decided: 2026-12-15
 - Scope: Access by development tools to local PostgreSQL data and metadata.
 
 ## Context

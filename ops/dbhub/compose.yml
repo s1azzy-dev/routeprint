@@ -1,0 +1,39 @@
+services:
+  dbhub:
+    image: bytebase/dbhub:2.2.0@sha256:8008f0a15dd468748cc766f5ecb02f7e60003e7a82b26c21959622d436cd49e8
+    pull_policy: never
+    user: "${DBHUB_UID:?}:${DBHUB_GID:?}"
+    entrypoint: ["node", "/app/guard.cjs"]
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    pids_limit: 64
+    init: true
+    logging:
+      driver: none
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777
+    networks: ["inspection"]
+    secrets: ["endpoint"]
+    configs:
+      - source: reads
+        target: /app/reads.toml
+      - source: guard
+        target: /app/guard.cjs
+      - source: policy
+        target: /app/policy.cjs
+
+networks:
+  inspection:
+    internal: true
+configs:
+  reads:
+    file: ./ops/dbhub/reads.toml
+  guard:
+    file: ./ops/dbhub/guard.cjs
+  policy:
+    file: ./ops/dbhub/policy.cjs
+secrets:
+  endpoint:
+    file: ${DBHUB_ENDPOINT:?}
