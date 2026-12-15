@@ -261,6 +261,11 @@ export function buildFlightRouteOverlay(routes: readonly FlightRoute[]) {
     type: "FeatureCollection",
     features: [],
   }
+  const airports: FeatureCollection<RoutePoint> = {
+    type: "FeatureCollection",
+    features: [],
+  }
+  const seenAirports = new Set<string>()
   const longitudeIntervals: [number, number][] = []
   let south = Infinity
   let north = -Infinity
@@ -269,6 +274,21 @@ export function buildFlightRouteOverlay(routes: readonly FlightRoute[]) {
     const parts = visibleArc(from, to)
     const [first, ...rest] = parts
     if (!first) continue
+
+    for (const coordinates of [from, to]) {
+      const [longitude, latitude] = coordinates
+      if (Math.abs(latitude) > MERCATOR_LIMIT) continue
+      // The two edges of the world represent the same meridian.
+      const key = `${longitude === 180 ? -180 : longitude},${latitude}`
+      if (seenAirports.has(key)) continue
+      seenAirports.add(key)
+      airports.features.push({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "Point", coordinates },
+      })
+    }
+
     const properties = { routeId: id, count }
     lines.features.push({
       type: "Feature",
@@ -308,6 +328,7 @@ export function buildFlightRouteOverlay(routes: readonly FlightRoute[]) {
   }
   return {
     lines,
+    airports,
     labels,
     bounds: wrappedBounds(longitudeIntervals, south, north),
   }

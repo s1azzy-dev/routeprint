@@ -21,6 +21,25 @@ function parts(flight: FlightRoute) {
 }
 
 describe("flight route geometry", () => {
+  it("marks a shared airport once across arrivals, departures and repeat flights", () => {
+    const first = route([10, 20], [30, 40], 3)
+    const second = { ...route(first.to, [50, 60]), id: "second:third" }
+    const { airports } = buildFlightRouteOverlay([first, second])
+
+    expect(
+      airports.features.map(({ geometry }) => geometry.coordinates),
+    ).toEqual([first.from, first.to, second.to])
+  })
+
+  it("omits a hidden airport and the artificial end of a clipped line", () => {
+    const flight = route([10, 80], [10, 87])
+    const { airports } = buildFlightRouteOverlay([flight])
+
+    expect(airports.features).toMatchObject([
+      { geometry: { type: "Point", coordinates: flight.from } },
+    ])
+  })
+
   it("keeps endpoints and includes the high point of a transatlantic arc in the camera", () => {
     const flight = route([-73.78, 40.64], [-0.46, 51.47])
     const { bounds, labels } = buildFlightRouteOverlay([flight])
@@ -39,8 +58,11 @@ describe("flight route geometry", () => {
       const east: FlightRoute["from"] = [-179.7, -17]
       const flight = reverse ? route(east, west, 4) : route(west, east, 4)
       const [first, second] = parts(flight)
-      const { bounds, labels, lines } = buildFlightRouteOverlay([flight])
+      const { airports, bounds, labels, lines } = buildFlightRouteOverlay([
+        flight,
+      ])
 
+      expect(airports.features).toHaveLength(2)
       expect(first?.at(-1)?.[0]).toBe(reverse ? -180 : 180)
       expect(second?.at(0)?.[0]).toBe(reverse ? 180 : -180)
       expect(first?.at(-1)?.[1]).toBe(second?.at(0)?.[1])
@@ -69,7 +91,12 @@ describe("flight route geometry", () => {
   })
 
   it("keeps one part for an endpoint on the seam or a route along it", () => {
-    expect(parts(route([180, 20], [-170, 30]))[0]?.[0]).toEqual([-180, 20])
+    const first = route([180, 20], [-170, 30])
+    const second = { ...route([-180, 20], [170, 30]), id: "first:third" }
+    expect(
+      buildFlightRouteOverlay([first, second]).airports.features,
+    ).toHaveLength(3)
+    expect(parts(first)[0]?.[0]).toEqual([-180, 20])
     const along = parts(route([180, 20], [-180, 40]))
     expect(along).toHaveLength(1)
     const [line] = along
@@ -113,6 +140,7 @@ describe("flight route geometry", () => {
     ]) {
       expect(buildFlightRouteOverlay([flight])).toEqual({
         lines: { type: "FeatureCollection", features: [] },
+        airports: { type: "FeatureCollection", features: [] },
         labels: { type: "FeatureCollection", features: [] },
         bounds: undefined,
       })
