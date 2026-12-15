@@ -69,6 +69,9 @@ RSpec.describe "Admin airports", type: :request do
       expect(response).to have_http_status(:ok)
       expect(inertia.component).to eq("Admin/Airports/Edit")
       expect(inertia.props.dig(:airport, :placeId)).to eq(airport.place_id)
+      expect(inertia.props.dig(:copy, :fields).keys).to match_array(%w[
+        name municipality_name country_code region_code time_zone operational_status iata_code icao_code
+      ])
       expect(inertia.props.dig(:urls, :update)).to eq(admin_airport_path(airport.place_id))
     end
   end

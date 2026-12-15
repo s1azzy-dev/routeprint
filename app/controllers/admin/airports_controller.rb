@@ -3,6 +3,10 @@ module Admin
     include Pagy::Method
 
     PAGE_SIZE = 25
+    EDITABLE_FIELDS = %i[
+      name municipality_name country_code region_code time_zone
+      operational_status iata_code icao_code
+    ].freeze
 
     def index
       authorize Airport, :index?, policy_class: Admin::AirportPolicy
@@ -154,16 +158,7 @@ module Admin
         back: t("admin.airports.edit.back"),
         formHeading: t("admin.airports.edit.form_heading"),
         submit: t("admin.airports.edit.submit"),
-        fields: {
-          name: field_copy("name"),
-          municipalityName: field_copy("municipality_name"),
-          countryCode: field_copy("country_code"),
-          regionCode: field_copy("region_code"),
-          timeZone: field_copy("time_zone"),
-          operationalStatus: field_copy("operational_status"),
-          iataCode: field_copy("iata_code"),
-          icaoCode: field_copy("icao_code")
-        }
+        fields: EDITABLE_FIELDS.index_with { |field| field_copy(field) }
       }
     end
 
@@ -199,12 +194,7 @@ module Admin
     end
 
     def airport_params
-      params.expect(
-        airport: %i[
-          name municipality_name country_code region_code time_zone
-          operational_status iata_code icao_code
-        ]
-      ).to_h.symbolize_keys
+      params.expect(airport: EDITABLE_FIELDS).to_h.symbolize_keys
     end
   end
 end

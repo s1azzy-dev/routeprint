@@ -2,6 +2,7 @@
 
 ## 2026-12-15
 
+- Fixed the admin airport edit page crashing when loading field labels.
 - Marked airports on the home map with one dot per visible location,
   even when several flight routes share an endpoint.
 - Limited DBHub integration CI to changes affecting local tooling, Docker
