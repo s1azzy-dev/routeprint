@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Marked airports on the home map with one dot per visible location,
+  even when several flight routes share an endpoint.
 - Limited DBHub integration CI to changes affecting local tooling, Docker
   or database setup. Configuration checks still run with RSpec.
 - Moved local read diagnostics to DBHub and client transport to the bundled

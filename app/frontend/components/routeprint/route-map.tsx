@@ -11,7 +11,9 @@ import {
 
 const DEFAULT_MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 const ROUTE_LINES = "flight-routes"
+const AIRPORTS = "flight-airports"
 const ROUTE_COUNTS = "flight-route-counts"
+const ROUTE_COLOR = "#146c5c"
 const INITIAL_VIEW = {
   center: [15, 20] as [number, number],
   zoom: 2,
@@ -24,11 +26,13 @@ export function RouteMap({ routes }: { routes: FlightRoute[] }) {
   const overlay = useMemo(() => buildFlightRouteOverlay(routes), [routes])
 
   const applyOverlay = useEffectEvent((map: maplibregl.Map) => {
-    const { lines, labels, bounds } = overlay
+    const { lines, airports, labels, bounds } = overlay
     const lineSource = map.getSource<maplibregl.GeoJSONSource>(ROUTE_LINES)
+    const airportSource = map.getSource<maplibregl.GeoJSONSource>(AIRPORTS)
     const countSource = map.getSource<maplibregl.GeoJSONSource>(ROUTE_COUNTS)
-    if (lineSource && countSource) {
+    if (lineSource && airportSource && countSource) {
       void lineSource.setData(lines)
+      void airportSource.setData(airports)
       void countSource.setData(labels)
     } else {
       // Preserve string route IDs through MapLibre's vector tile conversion.
@@ -43,7 +47,19 @@ export function RouteMap({ routes }: { routes: FlightRoute[] }) {
         type: "line",
         source: ROUTE_LINES,
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#146c5c", "line-width": 2.5 },
+        paint: { "line-color": ROUTE_COLOR, "line-width": 2.5 },
+      })
+      map.addSource(AIRPORTS, { type: "geojson", data: airports })
+      map.addLayer({
+        id: AIRPORTS,
+        type: "circle",
+        source: AIRPORTS,
+        paint: {
+          "circle-color": ROUTE_COLOR,
+          "circle-radius": 4,
+          "circle-stroke-color": "#fff",
+          "circle-stroke-width": 1.5,
+        },
       })
       map.addSource(ROUTE_COUNTS, {
         type: "geojson",

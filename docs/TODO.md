@@ -39,9 +39,8 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
   their contents. Explore inline autocomplete for departure and arrival
   airports. Let users type directly into each field and select a result
   by keyboard or touch without opening a dialog or pressing a search button.
-- Mark both ends of each route with airport dots. Show one dot per airport
-  shared by multiple routes and preserve the current route line styling.
-  Try optional IATA labels where they fit alongside the flight counts.
+- Try optional IATA labels next to airport dots where they fit alongside
+  the flight counts.
 
 ### Reference imports seen in development on 2026-12-14
 
