@@ -1,4 +1,10 @@
-import { useEffect, useEffectEvent, useMemo, useRef } from "react"
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  type RefObject,
+} from "react"
 import * as maplibregl from "maplibre-gl"
 import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url"
 import "maplibre-gl/dist/maplibre-gl.css"
@@ -19,10 +25,60 @@ const INITIAL_VIEW = {
   zoom: 2,
 }
 
-export function RouteMap({ routes }: { routes: FlightRoute[] }) {
+type RouteMapProps = {
+  routes: FlightRoute[]
+  panel?: RefObject<HTMLDivElement | null>
+  savedRouteId?: string
+}
+
+function cameraPadding(view: DOMRect, panel?: DOMRect) {
+  const padding = { top: 40, right: 40, bottom: 40, left: 40 }
+  if (!panel) return padding
+  if (panel.width > view.width / 2) {
+    padding.bottom = Math.min(view.height - 80, view.bottom - panel.top + 16)
+  } else {
+    padding.left = panel.right - view.left + 20
+  }
+  return padding
+}
+
+function revealRoute(
+  map: maplibregl.Map,
+  route: FlightRoute,
+  view: DOMRect,
+  padding: ReturnType<typeof cameraPadding>,
+) {
+  const { bounds } = buildFlightRouteOverlay([route])
+  if (!bounds) return
+  const [[west, south], [east, north]] = bounds
+  // Check the copy nearest the current camera, including antimeridian crossings.
+  const shift =
+    360 * Math.round((map.getCenter().lng - (west + east) / 2) / 360)
+  const visible = [west + shift, east + shift].every((lng) =>
+    [south, north].every((lat) => {
+      const { x, y } = map.project([lng, lat])
+      return (
+        x >= padding.left &&
+        x <= view.width - padding.right &&
+        y >= padding.top &&
+        y <= view.height - padding.bottom
+      )
+    }),
+  )
+  if (!visible)
+    map.fitBounds(
+      [
+        [west + shift, south],
+        [east + shift, north],
+      ],
+      { duration: 500, maxZoom: OVERVIEW_MAX_ZOOM, padding },
+    )
+}
+
+export function RouteMap({ routes, panel, savedRouteId }: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map>(null)
-  const hasFitted = useRef(false)
+  const displayed = useRef<FlightRoute[] | null>(null)
   const overlay = useMemo(() => buildFlightRouteOverlay(routes), [routes])
 
   const applyOverlay = useEffectEvent((map: maplibregl.Map) => {
@@ -85,14 +141,19 @@ export function RouteMap({ routes }: { routes: FlightRoute[] }) {
       })
     }
 
-    if (!hasFitted.current && bounds) {
-      hasFitted.current = true
+    const view = containerRef.current?.getBoundingClientRect()
+    if (!view || displayed.current === routes) return
+    const initial = displayed.current === null
+    displayed.current = routes
+    const padding = cameraPadding(view, panel?.current?.getBoundingClientRect())
+    const saved = routes.find((route) => route.id === savedRouteId)
+    if (saved) revealRoute(map, saved, view, padding)
+    else if (initial && bounds)
       map.fitBounds(bounds, {
         duration: 0,
         maxZoom: OVERVIEW_MAX_ZOOM,
-        padding: 40,
+        padding,
       })
-    }
   })
 
   useEffect(() => {
@@ -124,7 +185,7 @@ export function RouteMap({ routes }: { routes: FlightRoute[] }) {
 
     return () => {
       mapRef.current = null
-      hasFitted.current = false
+      displayed.current = null
       map.remove()
     }
   }, [])

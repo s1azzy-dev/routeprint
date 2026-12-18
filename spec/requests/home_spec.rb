@@ -12,17 +12,19 @@ RSpec.describe "Home" do
     expect(response).to have_http_status(:ok)
     expect(inertia.component).to eq("Home/Show")
     expect(inertia.props.dig(:shell, :authenticated)).to be(false)
-    expect(inertia.props.dig(:shell, :urls, :signIn)).to eq(sign_in_path)
-    expect(inertia.props.dig(:shell, :urls, :signOut)).to eq(sign_out_path)
+    expect(inertia.props.dig(:shell, :urls)).to include(signIn: sign_in_path, signOut: sign_out_path)
+    expect(inertia.props).not_to have_key(:flightForm)
     expect(inertia.props[:flightRoutes]).to eq([])
   end
 
   it "shows only the basemap for a member without flights" do
     create(:travel_segment)
-    authenticate_member(create(:user))
+    authenticate_member(create(:user, locale: "ru"))
 
     get root_path
 
+    expect(inertia.props.dig(:flightForm, :values, :creation_request_key)).to be_present
+    expect(inertia.props.dig(:flightForm, :copy, :new_title)).to eq("Добавить перелёт")
     expect(inertia.props[:flightRoutes]).to eq([])
   end
 

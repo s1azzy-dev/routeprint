@@ -35,10 +35,8 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 
 ### Flight entry and map
 
-- Make flight picker dialogs opaque so the underlying page cannot obscure
-  their contents. Explore inline autocomplete for departure and arrival
-  airports. Let users type directly into each field and select a result
-  by keyboard or touch without opening a dialog or pressing a search button.
+- Offer a return flight after saving, swapping the departure and arrival airports.
+- Offer an onward flight after saving, using the arrival airport as the next departure.
 - Try optional IATA labels next to airport dots where they fit alongside
   the flight counts.
 

@@ -29,6 +29,14 @@ RSpec.describe Airlines::Search, type: :interactor do
     expect(result.value!.fetch(:airlines)).to contain_exactly(first, second)
   end
 
+  it "ranks exact codes ahead of name prefixes within the same review status" do
+    create(:airline, :approved, name: "Ba Airways")
+    airline = create(:airline, :approved, name: "British Airways")
+    create(:airline_designator, airline:, system: "iata", code: "BA")
+    matches = described_class.call(input: { query: "ba" }).value!.fetch(:airlines)
+    expect(matches.first).to eq(airline)
+  end
+
   it "searches ICAO designators" do
     airline = create(:airline, :approved)
     create(:airline_designator, airline:, system: "icao", code: "ABC")

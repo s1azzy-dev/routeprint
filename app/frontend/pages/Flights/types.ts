@@ -26,6 +26,8 @@ export type FlightValues = {
 export type FlightCopy = {
   airline_pending: string
   title: string
+  added: string
+  submit_new: string
   new_title: string
   edit_title: string
   description: string
@@ -49,7 +51,6 @@ export type FlightCopy = {
   confirm_delete: string
   previous: string
   next: string
-  search: string
   search_label: string
   searching: string
   search_error: string

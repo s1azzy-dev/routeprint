@@ -9,7 +9,7 @@ module Flights
       {
         copy: copy, flights: flights.map { |flight| present(flight) },
         pagination: { nextUrl: pager.urls_hash[:next], previousUrl: pager.urls_hash[:prev] },
-        urls: { new: routes.new_flight_path }
+        urls: { new: routes.root_path }
       }
     end
 

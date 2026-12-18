@@ -37,8 +37,6 @@ en:
       confirmation: I checked the search results
       create_action: Add airline
       creating: Adding airline…
-      dialog_description: Search approved and unverified airlines.
-      dialog_title: Choose airline
       fields:
         code:
           description: Enter two characters or three letters.
@@ -51,13 +49,11 @@ en:
       inactive: Inactive
       no_results: No airlines found
       pending: Unverified
-      search_action: Search airlines
       search_error: Could not search. Try again.
-      search_label: Airline name or code
-      search_placeholder: Start typing
+      search_label: Name or code
+      select: Select an airline from the list or clear the field.
       searching: Searching…
       submit_error: Could not add the airline. Check the fields and try again.
-      trigger_placeholder: Choose airline
       validation:
         code: Use a two-character or three-letter code.
         confirmation: Confirm that you checked the results.

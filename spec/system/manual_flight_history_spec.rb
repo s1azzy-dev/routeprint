@@ -18,10 +18,11 @@ RSpec.describe "Manual flight runtime documents", type: :system do
 
   it "serves the date-only creation, edit, detail and deletion journey" do
     visit new_flight_path
-    expect(document[:component]).to eq("Flights/Form")
+    expect(document[:component]).to eq("Home/Show")
     page.driver.submit(:post, flights_path, { flight: entry })
-    expect(document[:component]).to eq("Flights/Show")
-    expect(document.dig(:props, :flight, :departureTime)).to be_nil
+    expect(document).to include(component: "Home/Show", props: include(flightRoutes: [ include(count: 1) ]))
+    expect(document.dig(:props, :flightForm, :values, :departure_place_id)).to eq("")
+    expect(user.travel_segments.sole.departure_local_at).to be_nil
     edit_and_delete(user.travel_segments.sole)
     expect(document[:component]).to eq("Flights/Index")
     expect(user.travel_segments.count).to eq(0)
@@ -31,10 +32,11 @@ RSpec.describe "Manual flight runtime documents", type: :system do
     page.driver.submit(:post, flights_path, { flight: entry })
     another = entry.merge(creation_request_key: SecureRandom.uuid)
     page.driver.submit(:post, flights_path, { flight: another })
-    expect(document.dig(:props, :duplicates).size).to eq(1)
+    expect(document.dig(:props, :flightForm, :duplicates).size).to eq(1)
     expect(user.travel_segments.count).to eq(1)
     page.driver.submit(:post, flights_path, { flight: another.merge(confirmed_duplicate: true) })
-    expect(document[:component]).to eq("Flights/Show")
+    expect(document[:component]).to eq("Home/Show")
+    expect(document.dig(:props, :flightRoutes, 0, :count)).to eq(2)
     expect(user.travel_segments.count).to eq(2)
   end
 

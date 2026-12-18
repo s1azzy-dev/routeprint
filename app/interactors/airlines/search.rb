@@ -40,26 +40,27 @@ module Airlines
     def ordered_scope(query:, flight_date:)
       normalized_query = query.downcase
       system = designator_system(query)
-      scope = matching_scope(normalized_query:, query:, system:)
+      codes = AirlineDesignator.where(system:, code: query.upcase).select(:airline_id) if system
+      scope = matching_scope(normalized_query:, codes:)
 
       scope
         .order(review_order)
+        .order(codes && Arel::Nodes::Case.new.when(Airline.arel_table[:id].in(codes.arel)).then(0).else(1))
         .order(exact_name_order(normalized_query))
         .then { |ordered| order_by_designator_date(ordered, system:, code: query.upcase, flight_date:) }
         .order(operation_order)
         .order(Arel.sql("airlines.normalized_name ASC, airlines.id ASC"))
     end
 
-    def matching_scope(normalized_query:, query:, system:)
+    def matching_scope(normalized_query:, codes:)
       selectable = Airline.where(review_status: %w[approved pending], record_kind: "catalog")
       name_matches = selectable.where(
         "airlines.normalized_name LIKE ?",
         "#{Airline.sanitize_sql_like(normalized_query)}%"
       )
-      return name_matches unless system
+      return name_matches unless codes
 
-      designator_airline_ids = AirlineDesignator.where(system:, code: query.upcase).select(:airline_id)
-      name_matches.or(selectable.where(id: designator_airline_ids))
+      name_matches.or(selectable.where(id: codes))
     end
 
     def designator_system(query)

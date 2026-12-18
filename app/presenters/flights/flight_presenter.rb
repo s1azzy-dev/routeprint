@@ -16,13 +16,17 @@ module Flights
         arrivalAirport: Airports::PickerPresenter.call(flight.arrival_place, locale:),
         marketingAirline: carrier(detail.marketing_airline), operatingAirline: carrier(detail.operating_airline),
         flightNumber: detail.flight_number, marketingDesignator: detail.marketing_designator,
-        warnings: %w[departure arrival].filter_map do |event|
-          status = flight.public_send("#{event}_resolution")
-          I18n.t("flights.unresolved", locale:) if %w[ambiguous nonexistent missing_zone].include?(status)
-        end.uniq,
+        warnings:,
         urls: { show: routes.flight_path(flight), edit: routes.edit_flight_path(flight),
           destroy: routes.flight_path(flight) }
       }
+    end
+
+    def warnings
+      %w[departure arrival].filter_map do |event|
+        status = flight.public_send("#{event}_resolution")
+        I18n.t("flights.unresolved", locale:) if %w[ambiguous nonexistent missing_zone].include?(status)
+      end.uniq
     end
 
     def form_values
