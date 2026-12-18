@@ -105,10 +105,18 @@ RSpec.describe "Authentication", type: :request do
       expect { post sign_in_path, params: sign_in_params(email: " USER@example.com ", password:) }
         .to change(UserSession, :count).by(1)
 
-      expect(response).to redirect_to(dashboard_path)
       expect(response.cookies["user_session_token"]).to be_present
       expect(set_cookie_header).to match(/HttpOnly/i)
       expect(set_cookie_header).to match(/SameSite=Lax/i)
+    end
+
+    it "redirects to the authenticated home map after successful sign-in" do
+      post sign_in_path, params: sign_in_params(password:)
+
+      expect(response).to redirect_to(root_path)
+      follow_redirect!
+      expect(inertia.component).to eq("Home/Show")
+      expect(inertia.props.dig(:shell, :authenticated)).to be(true)
     end
 
     it "rejects wrong passwords with a generic error" do

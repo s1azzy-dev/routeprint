@@ -2,12 +2,7 @@ import { Link } from "@inertiajs/react"
 import type { FormEventHandler, ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
 type AuthPageShellProps = {
@@ -94,14 +89,6 @@ export function AuthTextField({
       />
     </Field>
   )
-}
-
-type AuthFormErrorProps = {
-  message: string | null
-}
-
-export function AuthFormError({ message }: AuthFormErrorProps) {
-  return message ? <FieldError>{message}</FieldError> : null
 }
 
 type AuthSubmitProps = {

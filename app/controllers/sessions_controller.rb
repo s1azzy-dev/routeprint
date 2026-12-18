@@ -11,7 +11,7 @@ class SessionsController < ApplicationController
 
     if result.success?
       issue_user_session_for!(result.value![:user], result.value![:user_identity])
-      redirect_to dashboard_path, notice: t("auth.sessions.created")
+      redirect_to root_path, notice: t("auth.sessions.created")
     else
       render inertia: "Auth/SignIn",
         props: sign_in_props(form_error: t("auth.sessions.invalid")),

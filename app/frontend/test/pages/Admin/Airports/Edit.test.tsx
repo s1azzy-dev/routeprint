@@ -63,11 +63,23 @@ describe("Admin airport edit", () => {
   it("renders field validation feedback from Rails", () => {
     renderInertiaPage(Edit, {
       ...props,
-      formErrors: { time_zone: "is not a valid IANA timezone" },
+      formErrors: {
+        time_zone: "is not a valid IANA timezone",
+        operational_status: "Select a valid status",
+      },
     })
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getAllByRole("alert")).toHaveLength(2)
+    expect(screen.getByLabelText("Time zone")).toBeInvalid()
+    expect(screen.getByLabelText("Time zone")).toHaveAccessibleDescription(
       "is not a valid IANA timezone",
+    )
+    expect(screen.getByLabelText("Operational status")).toBeInvalid()
+    expect(
+      screen.getByLabelText("Operational status"),
+    ).toHaveAccessibleDescription("Select a valid status")
+    expect(screen.getByLabelText("Airport name")).not.toHaveAttribute(
+      "aria-describedby",
     )
   })
 })

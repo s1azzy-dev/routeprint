@@ -6,6 +6,7 @@ import AirlinePicker, {
   type AirlineChoice,
   type AirlinePickerCopy,
 } from "../../../components/routeprint/airline-picker"
+import { expectFormError } from "../../form-feedback"
 
 const copy: AirlinePickerCopy = {
   addAction: "Add airline",
@@ -96,6 +97,31 @@ describe("AirlinePicker", () => {
     expect(onChange).toHaveBeenCalledWith(choice)
   })
 
+  it("links each airline validation message to its own control", async () => {
+    await submitRejectedAirline({
+      name: [],
+      code: [],
+      country_id: [],
+      confirmed: [],
+    })
+    for (const [label, message] of [
+      [copy.fields.name.label, copy.validation.name],
+      [copy.fields.code.label, copy.validation.code],
+      [copy.fields.country.label, copy.validation.country],
+      [copy.confirmation, copy.validation.confirmation],
+    ] as const) {
+      const control = screen.getByLabelText(label)
+      expect(control).toBeInvalid()
+      expect(control).toHaveAccessibleDescription(message)
+    }
+  })
+
+  it("keeps a failed airline submission available for retry", async () => {
+    await submitRejectedAirline({ base: [] })
+    expectFormError(copy.submitError)
+    expect(screen.getByRole("button", { name: "Add airline" })).toBeEnabled()
+  })
+
   it("submits a confirmed missing airline and selects the returned candidate", async () => {
     const fetchMock = vi
       .fn()
@@ -131,6 +157,22 @@ describe("AirlinePicker", () => {
     )
   })
 })
+
+async function submitRejectedAirline(errors: Record<string, string[]>) {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ airlines: [] }))
+      .mockResolvedValueOnce(jsonResponse({ errors }, 422)),
+  )
+  const user = userEvent.setup()
+  renderPicker({ onChange: vi.fn() })
+  await user.type(screen.getByRole("combobox"), "Example Air")
+  await user.click(await screen.findByRole("button", { name: "Add airline" }))
+  await user.click(screen.getByLabelText(copy.confirmation))
+  await user.click(screen.getByRole("button", { name: "Add airline" }))
+}
 
 function renderPicker({
   onChange,

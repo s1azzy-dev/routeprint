@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import SignIn, { type SignInProps } from "../../../pages/Auth/SignIn"
+import { expectFormError } from "../../form-feedback"
 import { renderInertiaPage } from "../../inertia"
 
 const props: SignInProps = {
@@ -29,6 +30,7 @@ describe("Auth/SignIn", () => {
   it("renders the sign-in form with a registration link", () => {
     renderInertiaPage(SignIn, props)
 
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible()
     expect(screen.getByLabelText("Email")).toHaveAttribute(
       "autocomplete",
@@ -57,9 +59,8 @@ describe("Auth/SignIn", () => {
       values: { email: "user@example.com" },
     })
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Email or password is incorrect.",
-    )
-    expect(screen.queryByDisplayValue("wrong-password-123")).toBeNull()
+    expectFormError("Email or password is incorrect.")
+    expect(screen.getByLabelText("Email")).toHaveValue("user@example.com")
+    expect(screen.getByLabelText("Password")).toHaveValue("")
   })
 })

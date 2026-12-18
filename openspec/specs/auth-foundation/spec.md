@@ -92,6 +92,7 @@ page access without exposing sensitive failure details.
 - **GIVEN** an active user has a password identity
 - **WHEN** the visitor submits valid login credentials
 - **THEN** Routeprint signs the user in and creates a fresh user session
+- **AND** redirects the user to the home map at `/`
 
 #### Scenario: Reject invalid login
 - **WHEN** a visitor submits an unknown email or incorrect password

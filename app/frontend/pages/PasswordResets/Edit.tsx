@@ -3,10 +3,10 @@ import type { FormEvent } from "react"
 
 import {
   AuthForm,
-  AuthFormError,
   AuthPageShell,
   AuthSubmit,
   AuthTextField,
+  FormError,
 } from "@/components/routeprint"
 
 export type PasswordResetEditProps = {
@@ -49,7 +49,7 @@ export default function Edit({
       switchPrompt={copy.signInPrompt}
     >
       <AuthForm onSubmit={submit}>
-        <AuthFormError message={formError} />
+        <FormError message={formError} />
         <AuthTextField
           autoComplete="new-password"
           id="password-reset-password"

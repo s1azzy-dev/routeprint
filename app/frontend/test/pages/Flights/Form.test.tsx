@@ -4,12 +4,20 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import Form from "../../../pages/Flights/flight-form"
+import { expectFormError } from "../../form-feedback"
 import { renderInertiaPage } from "../../inertia"
 import { formProps } from "./fixtures"
 
 afterEach(() => vi.restoreAllMocks())
 
 describe("Manual flight form", () => {
+  it("shows a general submission error and allows retry", () => {
+    const base = "Could not save this flight."
+    renderInertiaPage(Form, { ...formProps, formErrors: { base } })
+    expectFormError(base)
+    expect(screen.getByRole("button", { name: "Add" })).toBeEnabled()
+  })
+
   it("submits the edited date and optional schedule without browser timezone conversion", async () => {
     const post = vi.spyOn(router, "post").mockImplementation(() => {})
     const user = userEvent.setup()
@@ -80,6 +88,16 @@ describe("Manual flight form", () => {
       screen.getByLabelText("Arrival date").closest("details"),
     ).toHaveAttribute("open")
     expect(screen.getByText("Enter an arrival date")).toBeVisible()
+    const arrival = screen.getByLabelText("Arrival date")
+    expect(arrival).toBeInvalid()
+    expect(arrival).toHaveAccessibleDescription("Enter an arrival date")
+    expect(
+      screen.getByRole("alert").querySelector('svg[aria-hidden="true"]'),
+    ).toBeInTheDocument()
+    fireEvent.input(arrival, { target: { value: "2020-06-02" } })
+    expect(arrival).toBeValid()
+    expect(arrival).not.toHaveAttribute("aria-describedby")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Add" })).toBeEnabled()
   })
 

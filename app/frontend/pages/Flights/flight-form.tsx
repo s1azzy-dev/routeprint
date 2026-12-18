@@ -2,14 +2,10 @@ import { Link, useForm } from "@inertiajs/react"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 import AirlinePicker from "@/components/routeprint/airline-picker"
+import { FormError, InlineError } from "@/components/routeprint/form-feedback"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import AirportPicker from "./airport-picker"
 import type { FlightFormProps, FlightValues } from "./types"
@@ -106,7 +102,7 @@ export default function FlightForm(props: FlightFormProps) {
           value={data[key]}
           onChange={(event) => change(key, event.target.value)}
         />
-        <FieldError id={key + "-error"}>{error(key)}</FieldError>
+        <InlineError id={key + "-error"} message={error(key)} />
       </Field>
     )
   }
@@ -131,7 +127,7 @@ export default function FlightForm(props: FlightFormProps) {
             change(key, airline?.id ?? "")
           }}
         />
-        <FieldError id={key + "-error"}>{error(key)}</FieldError>
+        <InlineError id={key + "-error"} message={error(key)} />
       </Field>
     )
   }
@@ -145,7 +141,7 @@ export default function FlightForm(props: FlightFormProps) {
     >
       <fieldset
         disabled={form.processing}
-        className="flex min-w-0 flex-col gap-3 [&_[data-slot=field]]:min-w-0 [&_[data-slot=field]]:gap-1 [&_input]:border-border [&_input:focus-visible]:border-primary [&_input:focus-visible]:ring-primary/20 [&_[role=alert]]:font-medium [&_[data-slot=field-error]]:border-l-2 [&_[data-slot=field-error]]:border-current [&_[data-slot=field-error]]:pl-2 [&_[data-slot=field-error]]:text-red-800"
+        className="flex min-w-0 flex-col gap-3 [&_[data-slot=field]]:min-w-0 [&_[data-slot=field]]:gap-1 [&_input:not([aria-invalid=true])]:border-border [&_input:not([aria-invalid=true]):focus-visible]:border-primary [&_input:not([aria-invalid=true]):focus-visible]:ring-primary/20"
       >
         <FieldGroup className="grid gap-3">
           {(["departure", "arrival"] as const).map((role) => {
@@ -167,7 +163,7 @@ export default function FlightForm(props: FlightFormProps) {
                     change(key, airport?.id ?? "")
                   }}
                 />
-                <FieldError id={key + "-error"}>{error(key)}</FieldError>
+                <InlineError id={key + "-error"} message={error(key)} />
               </Field>
             )
           })}
@@ -208,7 +204,7 @@ export default function FlightForm(props: FlightFormProps) {
           </p>
           <FieldGroup className="pt-3">{carrierField("operating")}</FieldGroup>
         </details>
-        {error("base") ? <FieldError>{error("base")}</FieldError> : null}
+        <FormError message={error("base")} />
         {hasDuplicates ? (
           <Alert>
             <AlertTitle>{copy.duplicate}</AlertTitle>
