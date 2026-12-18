@@ -3,8 +3,9 @@
 ## 2026-12-18
 
 - Added collapsible flight entry on the home map with inline airport and airline
-  suggestions, duplicate confirmation and route updates after saving. Editing
-  uses the same fields. The old new-flight URL now opens the map.
+  suggestions, duplicate confirmation, a brief success notification and route
+  updates after saving. Editing uses the same fields. The old new-flight URL
+  now opens the map.
 - Added airport code prefix lookup and prioritized exact code matches in
   airport and airline searches.
 

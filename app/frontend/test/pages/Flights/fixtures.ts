@@ -32,7 +32,7 @@ const pickerCopy: AirlinePickerCopy = {
 const copy = {
   title: "My flights",
   submit_new: "Add",
-  added: "Flight added",
+  added: "Flight added successfully",
   new_title: "Add flight",
   edit_title: "Edit flight",
   description:

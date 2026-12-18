@@ -1,5 +1,6 @@
 import { useRef } from "react"
 import { RouteMap } from "@/components/routeprint/route-map"
+import { Toaster } from "@/components/ui/sonner"
 import type { FlightRoute } from "@/lib/flight-route-geometry"
 import type { FlightFormProps } from "../Flights/types"
 import FlightEntryPanel from "./flight-entry-panel"
@@ -23,6 +24,15 @@ export default function HomeShow({
         panel={panel}
         savedRouteId={savedFlight?.routeId}
       />
+      {flightForm && (
+        <Toaster
+          position="top-right"
+          richColors
+          offset={{ top: 80, right: 60 }}
+          mobileOffset={{ top: 80, left: 52, right: 52 }}
+          visibleToasts={1}
+        />
+      )}
       {flightForm && (
         <div
           ref={panel}

@@ -1,5 +1,6 @@
 import { Link, useForm } from "@inertiajs/react"
 import { useEffect, useRef, useState, type FormEvent } from "react"
+import { toast } from "sonner"
 import AirlinePicker from "@/components/routeprint/airline-picker"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -61,6 +62,9 @@ export default function FlightForm(props: FlightFormProps) {
         preserveUrl: true,
         preserveScroll: true,
         replace: true,
+        onSuccess: ({ props }) => {
+          if (props.savedFlight) toast.success(copy.added, { duration: 3500 })
+        },
       })
   }
   function submit(event: FormEvent<HTMLFormElement>) {
