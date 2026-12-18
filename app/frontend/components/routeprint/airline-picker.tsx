@@ -1,12 +1,13 @@
 import { useId, useState } from "react"
+import { FormError, InlineError } from "./form-feedback"
 import { ReferenceInput } from "./reference-input"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Field,
+  FieldContent,
   FieldDescription,
-  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
@@ -162,9 +163,19 @@ export default function AirlinePicker({
     }
   }
 
-  function submissionHasError(field: string) {
-    return submissionErrorFields.includes(field)
+  function submissionField(field: string, message: string) {
+    const invalid = submissionErrorFields.includes(field)
+    const errorId = `${uid}-${field}-error`
+    return {
+      invalid,
+      control: {
+        "aria-invalid": invalid,
+        "aria-describedby": invalid ? errorId : undefined,
+      },
+      error: invalid ? <InlineError id={errorId} message={message} /> : null,
+    }
   }
+
   if (!adding)
     return (
       <>
@@ -214,6 +225,14 @@ export default function AirlinePicker({
         )}
       </>
     )
+  const nameField = submissionField("name", copy.validation.name)
+  const codeField = submissionField("code", copy.validation.code)
+  const countryField = submissionField("country_id", copy.validation.country)
+  const confirmationField = submissionField(
+    "confirmed",
+    copy.validation.confirmation,
+  )
+
   return (
     <fieldset disabled={creating} className="min-w-0 rounded-lg border p-3">
       <legend className="text-sm font-medium">{copy.addTitle}</legend>
@@ -221,38 +240,34 @@ export default function AirlinePicker({
         {copy.addDescription}
       </FieldDescription>
       <FieldGroup>
-        <Field data-invalid={submissionHasError("name")}>
+        <Field data-invalid={nameField.invalid}>
           <FieldLabel htmlFor={id}>{copy.fields.name.label}</FieldLabel>
           <Input
-            aria-invalid={submissionHasError("name")}
+            {...nameField.control}
             id={id}
             maxLength={160}
             onChange={(event) => setName(event.target.value)}
             value={name}
           />
-          {submissionHasError("name") ? (
-            <FieldError>{copy.validation.name}</FieldError>
-          ) : null}
+          {nameField.error}
         </Field>
 
-        <Field data-invalid={submissionHasError("code")}>
+        <Field data-invalid={codeField.invalid}>
           <FieldLabel htmlFor={id + "-code"}>
             {copy.fields.code.label}
           </FieldLabel>
           <Input
-            aria-invalid={submissionHasError("code")}
+            {...codeField.control}
             id={id + "-code"}
             maxLength={3}
             onChange={(event) => setCode(event.target.value)}
             value={code}
           />
           <FieldDescription>{copy.fields.code.description}</FieldDescription>
-          {submissionHasError("code") ? (
-            <FieldError>{copy.validation.code}</FieldError>
-          ) : null}
+          {codeField.error}
         </Field>
 
-        <Field data-invalid={submissionHasError("country_id")}>
+        <Field data-invalid={countryField.invalid}>
           <FieldLabel htmlFor={id + "-country"}>
             {copy.fields.country.label}
           </FieldLabel>
@@ -263,7 +278,7 @@ export default function AirlinePicker({
             value={countryId || "none"}
           >
             <SelectTrigger
-              aria-invalid={submissionHasError("country_id")}
+              {...countryField.control}
               className="w-full"
               id={id + "-country"}
             >
@@ -280,31 +295,29 @@ export default function AirlinePicker({
               </SelectGroup>
             </SelectContent>
           </Select>
-          {submissionHasError("country_id") ? (
-            <FieldError>{copy.validation.country}</FieldError>
-          ) : null}
+          {countryField.error}
         </Field>
 
         <Field
-          data-invalid={submissionHasError("confirmed")}
+          data-invalid={confirmationField.invalid}
           orientation="horizontal"
         >
           <Checkbox
-            aria-invalid={submissionHasError("confirmed")}
+            {...confirmationField.control}
             checked={confirmed}
             id={id + "-confirmation"}
             onCheckedChange={(checked) => setConfirmed(checked === true)}
           />
-          <FieldLabel htmlFor={id + "-confirmation"}>
-            {copy.confirmation}
-          </FieldLabel>
-          {submissionHasError("confirmed") ? (
-            <FieldError>{copy.validation.confirmation}</FieldError>
-          ) : null}
+          <FieldContent>
+            <FieldLabel htmlFor={id + "-confirmation"}>
+              {copy.confirmation}
+            </FieldLabel>
+            {confirmationField.error}
+          </FieldContent>
         </Field>
 
-        {submissionHasError("base") ? (
-          <FieldError>{copy.submitError}</FieldError>
+        {submissionErrorFields.includes("base") ? (
+          <FormError message={copy.submitError} />
         ) : null}
       </FieldGroup>
 

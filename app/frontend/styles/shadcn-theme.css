@@ -4,6 +4,7 @@
   --muted: oklch(0.95 0.02 230);
   --muted-foreground: oklch(0.43 0.04 245);
   --border: oklch(0.88 0.02 240);
+  --destructive: oklch(0.48 0.18 26);
   --primary: oklch(0.43 0.13 230);
   --primary-foreground: oklch(0.99 0.01 240);
   --radius: 0.5rem;
@@ -15,6 +16,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-destructive: var(--destructive);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --radius-sm: calc(var(--radius) - 4px);

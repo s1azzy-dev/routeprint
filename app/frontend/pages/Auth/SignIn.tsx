@@ -3,10 +3,10 @@ import type { FormEvent } from "react"
 
 import {
   AuthForm,
-  AuthFormError,
   AuthPageShell,
   AuthSubmit,
   AuthTextField,
+  FormError,
 } from "@/components/routeprint"
 
 export type SignInProps = {
@@ -51,7 +51,7 @@ export default function SignIn({ copy, formError, urls, values }: SignInProps) {
       switchPrompt={copy.switchPrompt}
     >
       <AuthForm onSubmit={submit}>
-        <AuthFormError message={formError} />
+        <FormError message={formError} />
         <AuthTextField
           autoComplete="email"
           id="session-email"

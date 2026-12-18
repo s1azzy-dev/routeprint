@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import Edit, {
   type PasswordResetEditProps,
 } from "../../../pages/PasswordResets/Edit"
+import { expectFormError } from "../../form-feedback"
 import { renderInertiaPage } from "../../inertia"
 
 const props: PasswordResetEditProps = {
@@ -50,8 +51,6 @@ describe("PasswordResets/Edit", () => {
       formError: "That password reset link is invalid or expired.",
     })
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "That password reset link is invalid or expired.",
-    )
+    expectFormError("That password reset link is invalid or expired.")
   })
 })

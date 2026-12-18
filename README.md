@@ -88,6 +88,8 @@ The initialized project currently includes:
 - OpenSpec 2.0.0
 - Debian 13 (Trixie) application containers, Docker Compose and devcontainer support
 - Authentication, sessions, registration, sign-in/sign-out, and password reset
+- Successful sign-in opens the home map at `/`
+- Persistent form alerts and field errors with icons and accessible descriptions
 - Protected dashboard
 - Private manual flight history: date-only or optional local schedule entry,
   bounded airport lookup, airline selection, duplicate confirmation, and

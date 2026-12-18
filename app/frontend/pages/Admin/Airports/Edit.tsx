@@ -1,6 +1,7 @@
 import { useForm } from "@inertiajs/react"
 import type { FormEvent } from "react"
 
+import { InlineError } from "@/components/routeprint/form-feedback"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -9,12 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -131,51 +127,59 @@ export default function Edit({
             <FieldGroup className="grid gap-5 md:grid-cols-2">
               {(
                 Object.keys(data.airport) as Array<keyof AirportForm["airport"]>
-              ).map((field) => (
-                <Field
-                  data-invalid={fieldError(field) ? "true" : undefined}
-                  key={field}
-                >
-                  <FieldLabel htmlFor={`admin-airport-${field}`}>
-                    {copy.fields[field].label}
-                  </FieldLabel>
-                  {field === "operational_status" ? (
-                    <Select
-                      value={data.airport[field]}
-                      onValueChange={(value) => updateField(field, value)}
-                    >
-                      <SelectTrigger
-                        aria-invalid={fieldError(field) ? true : undefined}
-                        id={`admin-airport-${field}`}
+              ).map((field) => {
+                const message = fieldError(field)
+                const id = `admin-airport-${field}`
+                const control = {
+                  id,
+                  "aria-invalid": message ? true : undefined,
+                  "aria-describedby": message ? id + "-error" : undefined,
+                }
+                return (
+                  <Field
+                    data-invalid={Boolean(message) || undefined}
+                    key={field}
+                  >
+                    <FieldLabel htmlFor={id}>
+                      {copy.fields[field].label}
+                    </FieldLabel>
+                    {field === "operational_status" ? (
+                      <Select
+                        value={data.airport[field]}
+                        onValueChange={(value) => updateField(field, value)}
                       >
-                        <SelectValue
-                          placeholder={copy.fields[field].placeholder}
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {options.operationalStatuses.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      aria-invalid={fieldError(field) ? true : undefined}
-                      id={`admin-airport-${field}`}
-                      onChange={(event) =>
-                        updateField(field, event.currentTarget.value)
-                      }
-                      placeholder={copy.fields[field].placeholder}
-                      value={data.airport[field]}
-                    />
-                  )}
-                  <FieldError>{fieldError(field)}</FieldError>
-                </Field>
-              ))}
+                        <SelectTrigger {...control}>
+                          <SelectValue
+                            placeholder={copy.fields[field].placeholder}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {options.operationalStatuses.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input
+                        {...control}
+                        onChange={(event) =>
+                          updateField(field, event.currentTarget.value)
+                        }
+                        placeholder={copy.fields[field].placeholder}
+                        value={data.airport[field]}
+                      />
+                    )}
+                    <InlineError id={id + "-error"} message={message} />
+                  </Field>
+                )
+              })}
             </FieldGroup>
 
             <Button className="w-fit" disabled={processing} type="submit">

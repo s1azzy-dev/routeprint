@@ -24,15 +24,6 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 4. Add App in the Air import from sanitized sample export files.
 5. Add CSV/JSON export.
 
-### Form feedback and sign-in
-
-- Make validation errors stand out across forms. Review shadcn/ui guidance
-  for field errors and form-level alerts, including when a toast or dialog
-  is appropriate. Check the sign-in failure case where plain black text is
-  easy to miss. Make errors identifiable without relying on color alone.
-- After successful sign-in, redirect to the home map (`/`) instead of the
-  empty dashboard (`/dashboard`). Cover the redirect with a request spec.
-
 ### Flight entry and map
 
 - Offer a return flight after saving, swapping the departure and arrival airports.
