@@ -1,7 +1,8 @@
 class HomeController < ApplicationController
+  include FlightMap
+
   def show
     no_store
-    routes = authenticated? ? Flights::RoutePairsQuery.call(scope: policy_scope(TravelSegment)) : []
-    render inertia: "Home/Show", props: { flightRoutes: routes }
+    render inertia: "Home/Show", props: flight_map_props
   end
 end

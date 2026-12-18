@@ -17,13 +17,23 @@ RSpec.describe "Private manual flights", type: :request do
     authenticate_member(user)
     post "/flights", params: { flight: attributes.merge(user_id: create(:user).id) }
     flight = user.travel_segments.sole
-    expect(response).to redirect_to("/flights/#{flight.id}")
-    get response.location
+    expect(response).to redirect_to(root_path)
+    get flight_path(flight)
     expect(inertia.props.dig(:flight, :departureDate)).to eq("2020-06-01")
     patch "/flights/#{flight.id}", params: { flight: attributes.merge(flight_number: "ab1") }
     expect(flight.reload.flight_detail.flight_number).to eq("AB1")
     delete "/flights/#{flight.id}", params: { confirmed: true }
     expect(TravelSegment.exists?(flight.id)).to be(false)
+  end
+
+  it "shows the saved pair once and rotates the creation identity" do
+    authenticate_member(user)
+    post "/flights", params: { flight: attributes }
+    follow_redirect!
+    expect(inertia.props.dig(:savedFlight, :routeId)).to eq(inertia.props.fetch(:flightRoutes).first.fetch("id"))
+    expect(inertia.props.dig(:flightForm, :values, :creation_request_key)).not_to eq(attributes[:creation_request_key])
+    get root_path
+    expect(inertia.props[:savedFlight]).to be_nil
   end
 
   it "returns indistinguishable not-found responses for foreign records" do
@@ -44,6 +54,7 @@ RSpec.describe "Private manual flights", type: :request do
     authenticate_member(user)
     get "/flights"
     expect(inertia.component).to eq("Flights/Index")
+    expect(inertia.props.dig(:urls, :new)).to eq(root_path)
     expect(inertia.props[:flights].size).to eq(25)
     expect(inertia.props[:pagination][:nextUrl]).to be_present
   end
@@ -60,16 +71,19 @@ RSpec.describe "Private manual flights", type: :request do
     authenticate_member(user)
     post "/flights", params: { flight: attributes.merge(arrival_time: "12:30") }
     expect(response).to have_http_status(:unprocessable_content)
-    expect(inertia.props.dig(:values, :creation_request_key)).to eq(attributes[:creation_request_key])
-    expect(inertia.props.dig(:formErrors, :arrival_date)).to be_present
-    expect(inertia.props.dig(:values, :arrival_time)).to eq("12:30")
+    expect(inertia.component).to eq("Home/Show")
+    expect(response.cache_control[:no_store]).to be(true)
+    expect(inertia.props.dig(:flightForm, :values, :creation_request_key)).to eq(attributes[:creation_request_key])
+    expect(inertia.props.dig(:flightForm, :formErrors, :arrival_date)).to be_present
+    expect(inertia.props.dig(:flightForm, :values, :arrival_time)).to eq("12:30")
   end
 
   it "associates missing nested contract inputs with visible field errors" do
     authenticate_member(user)
     post "/flights", params: { flight: attributes.merge(departure_date: "") }
     expect(response).to have_http_status(:unprocessable_content)
-    expect(inertia.props.dig(:formErrors, :departure_date)).to be_present
+    expect(inertia.props[:flightRoutes]).to eq([])
+    expect(inertia.props.dig(:flightForm, :formErrors, :departure_date)).to be_present
   end
 
   it "retains selected references when submitted UUIDs use uppercase letters" do
@@ -77,7 +91,7 @@ RSpec.describe "Private manual flights", type: :request do
     post "/flights", params: { flight: attributes.merge(departure_place_id: attributes[:departure_place_id].upcase,
       arrival_time: "12:30") }
     expect(response).to have_http_status(:unprocessable_content)
-    expect(inertia.props.dig(:selected, :departure, :id)).to eq(attributes[:departure_place_id])
+    expect(inertia.props.dig(:flightForm, :selected, :departure, :id)).to eq(attributes[:departure_place_id])
   end
 
   it "renders a fresh form and owned edit values in the user's locale" do
@@ -85,8 +99,10 @@ RSpec.describe "Private manual flights", type: :request do
     flight = create(:travel_segment, user:)
     authenticate_member(user)
     get "/flights/new"
-    expect(inertia.props.dig(:copy, :new_title)).to eq("Добавить перелёт")
-    expect(inertia.props.dig(:values, :creation_request_key)).to be_present
+    expect(response).to redirect_to(root_path)
+    follow_redirect!
+    expect(inertia.props.dig(:flightForm, :copy, :new_title)).to eq("Добавить перелёт")
+    expect(inertia.props.dig(:flightForm, :values, :creation_request_key)).to be_present
     get "/flights/#{flight.id}/edit"
     expect(inertia.props.dig(:values, :departure_date)).to eq("2020-06-01")
     expect(inertia.props[:editing]).to be(true)
@@ -97,7 +113,7 @@ RSpec.describe "Private manual flights", type: :request do
     post "/flights", params: { flight: attributes }
     repeat = attributes.merge(creation_request_key: SecureRandom.uuid)
     post "/flights", params: { flight: repeat }
-    expect(inertia.props[:duplicates].size).to eq(1)
+    expect(inertia.props.dig(:flightForm, :duplicates).size).to eq(1)
     expect { post "/flights", params: { flight: repeat.merge(confirmed_duplicate: true) } }
       .to change(user.travel_segments, :count).by(1)
   end

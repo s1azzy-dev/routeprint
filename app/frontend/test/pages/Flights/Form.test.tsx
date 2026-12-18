@@ -3,7 +3,7 @@ import { fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import Form from "../../../pages/Flights/Form"
+import Form from "../../../pages/Flights/flight-form"
 import { renderInertiaPage } from "../../inertia"
 import { formProps } from "./fixtures"
 
@@ -17,10 +17,10 @@ describe("Manual flight form", () => {
     fireEvent.input(screen.getByLabelText("Departure date"), {
       target: { value: "2020-06-02" },
     })
-    fireEvent.input(screen.getByLabelText("Departure time (optional)"), {
+    fireEvent.input(screen.getByLabelText("Departure time"), {
       target: { value: "12:30" },
     })
-    await user.click(screen.getByRole("button", { name: "Save flight" }))
+    await user.click(screen.getByRole("button", { name: "Add" }))
     expect(post.mock.calls[0]?.[1]).toEqual({
       flight: {
         ...formProps.values,
@@ -39,7 +39,7 @@ describe("Manual flight form", () => {
       editing: true,
       urls: { ...formProps.urls, submit: "/flights/1" },
     })
-    await user.type(screen.getByLabelText("Flight number (optional)"), "AB123")
+    await user.type(screen.getByLabelText("Flight number"), "AB123")
     await user.click(screen.getByRole("button", { name: "Save flight" }))
     expect(patch.mock.calls[0]?.[0]).toBe("/flights/1")
     expect(patch.mock.calls[0]?.[1]).toEqual({
@@ -71,22 +71,38 @@ describe("Manual flight form", () => {
       formErrors: { arrival_date: "Enter an arrival date" },
     })
     expect(screen.getByLabelText("Departure date")).toBeRequired()
-    expect(screen.getByLabelText("From")).toHaveAccessibleDescription(
-      /London Heathrow/,
+    expect(screen.getByLabelText("From")).toHaveValue(
+      "LHR · London Heathrow · GB",
     )
+    expect(screen.getByLabelText("Departure time")).not.toBeRequired()
+    expect(screen.getByLabelText("Departure time")).toHaveValue("")
     expect(
-      screen.getByLabelText("Departure time (optional)"),
-    ).not.toBeRequired()
-    expect(screen.getByLabelText("Departure time (optional)")).toHaveValue("")
+      screen.getByLabelText("Arrival date").closest("details"),
+    ).toHaveAttribute("open")
     expect(screen.getByText("Enter an arrival date")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Save flight" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Add" })).toBeEnabled()
+  })
+
+  it("blocks unselected carrier text until it is selected or cleared", async () => {
+    const post = vi.spyOn(router, "post").mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderInertiaPage(Form, formProps)
+    const input = screen.getByLabelText("Airline")
+    await user.type(input, "B")
+    const save = screen.getByRole("button", { name: "Add" })
+    await user.click(save)
+    expect(input).toBeInvalid()
+    expect(post).not.toHaveBeenCalled()
+    await user.clear(input)
+    await user.click(save)
+    expect(post).toHaveBeenCalledOnce()
   })
 
   it("submits a date-only form with its stable creation identity", async () => {
     const post = vi.spyOn(router, "post").mockImplementation(() => {})
     const user = userEvent.setup()
     renderInertiaPage(Form, formProps)
-    await user.click(screen.getByRole("button", { name: "Save flight" }))
+    await user.click(screen.getByRole("button", { name: "Add" }))
     const [url, payload] = post.mock.calls[0] ?? []
     expect(url).toBe("/flights")
     expect(payload).toEqual({

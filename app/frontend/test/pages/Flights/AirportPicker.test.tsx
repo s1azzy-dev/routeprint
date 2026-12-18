@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import AirportPicker from "../../../pages/Flights/airport-picker"
@@ -27,11 +27,7 @@ describe("Airport selection", () => {
         searchUrl="/airports/search"
       />,
     )
-    await user.click(screen.getByRole("button", { name: "Choose airport" }))
-    await user.type(
-      screen.getByLabelText(formProps.copy.search_label),
-      "LHR{Enter}",
-    )
+    await user.type(screen.getByRole("combobox"), "LHR")
     await screen.findByRole("option", { name: /London Heathrow/ })
     await user.keyboard("{ArrowDown}{Enter}")
     expect(change).toHaveBeenCalledWith(airport)
@@ -62,13 +58,46 @@ describe("Airport selection", () => {
       </form>,
     )
     const user = userEvent.setup()
-    await user.click(screen.getByRole("button", { name: "Choose airport" }))
-    await user.type(screen.getByLabelText(formProps.copy.search_label), "LHR")
-    await user.click(screen.getByRole("button", { name: "Search airports" }))
+    await user.type(screen.getByRole("combobox"), "LHR")
     expect(await screen.findByText("Closed")).toBeVisible()
     await user.click(screen.getByRole("option", { name: /London Heathrow/ }))
     expect(change).toHaveBeenCalledWith(airport)
     expect(submit).not.toHaveBeenCalled()
+  })
+
+  it("cancels stale requests, ignores late results and dismisses suggestions", async () => {
+    let resolve!: (response: Response) => void
+    const first = new Promise<Response>((done) => {
+      resolve = done
+    })
+    const request = vi
+      .fn<(url: string, options: RequestInit) => Promise<Response>>()
+      .mockReturnValueOnce(first)
+      .mockResolvedValue(
+        Response.json({ airports: [formProps.exampleFlight.departureAirport] }),
+      )
+    vi.stubGlobal("fetch", request)
+    const user = userEvent.setup()
+    render(
+      <AirportPicker
+        id="origin"
+        value={null}
+        onChange={vi.fn()}
+        copy={formProps.copy}
+        searchUrl="/airports/search"
+      />,
+    )
+    const input = screen.getByRole("combobox")
+    await user.type(input, "LH")
+    await waitFor(() => expect(request).toHaveBeenCalledOnce())
+    await user.keyboard("R")
+    expect(request.mock.calls[0]?.[1].signal?.aborted).toBe(true)
+    await screen.findByRole("option")
+    resolve(new Response(JSON.stringify({ airports: [] })))
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("listbox")).toBeNull()
+    expect(input).toHaveFocus()
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 
   it("shows recoverable network feedback", async () => {
@@ -83,9 +112,7 @@ describe("Airport selection", () => {
         searchUrl="/airports/search"
       />,
     )
-    await user.click(screen.getByRole("button", { name: "Choose airport" }))
-    await user.type(screen.getByLabelText(formProps.copy.search_label), "LHR")
-    await user.click(screen.getByRole("button", { name: "Search airports" }))
+    await user.type(screen.getByRole("combobox"), "LHR")
     expect(await screen.findByText(formProps.copy.search_error)).toBeVisible()
   })
 })

@@ -1,4 +1,5 @@
 class FlightsController < ApplicationController
+  include FlightMap
   include Pagy::Method
 
   before_action :require_authentication
@@ -18,7 +19,7 @@ class FlightsController < ApplicationController
 
   def new
     authorize TravelSegment
-    render_form(values: { creation_request_key: SecureRandom.uuid })
+    redirect_to root_path
   end
 
   def edit
@@ -31,7 +32,15 @@ class FlightsController < ApplicationController
     authorize TravelSegment
     values = flight_params
     result = Flights::Create.call(input: { user: current_user, attributes: values })
-    write_response(result, values:)
+    if result.success?
+      flash[:created_flight_id] = result.value![:flight].id
+      redirect_to root_path, status: :see_other
+    elsif result.failure[:code] == :not_found
+      head :not_found
+    else
+      no_store
+      render inertia: "Home/Show", props: flight_map_props(values:, failure: result.failure), status: :unprocessable_content
+    end
   end
 
   def update
@@ -39,7 +48,7 @@ class FlightsController < ApplicationController
     authorize flight
     values = flight_params
     result = Flights::Update.call(input: { user: current_user, flight_id: flight.id, attributes: values })
-    write_response(result, values:, flight:)
+    update_response(result, values:, flight:)
   end
 
   def destroy
@@ -77,7 +86,7 @@ class FlightsController < ApplicationController
       .to_h.symbolize_keys
   end
 
-  def write_response(result, values:, flight: nil)
+  def update_response(result, values:, flight:)
     if result.success?
       redirect_to flight_path(result.value![:flight]), status: :see_other
     elsif result.failure[:code] == :not_found
@@ -87,7 +96,7 @@ class FlightsController < ApplicationController
     end
   end
 
-  def render_form(values:, flight: nil, failure: {}, status: :ok)
+  def render_form(values:, flight:, failure: {}, status: :ok)
     presenter = Flights::FormPresenter.new(locale: current_user.locale, values:, flight:, failure:)
     render inertia: "Flights/Form", props: presenter.as_json, status:
   end

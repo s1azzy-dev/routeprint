@@ -28,6 +28,18 @@ RSpec.describe "Member airport selection", type: :request do
     expect(response).to have_http_status(:unprocessable_content)
   end
 
+  it "matches partial airport codes and ranks exact codes before names and longer codes" do
+    create(:airport, place: create(:place, name: "LHR Airport"), iata_code: "ABC", icao_code: "LHRA")
+    target = create(:airport, place: create(:place, name: "Z Airport"))
+    authenticate_member(create(:user))
+    get "/airports/search", params: { query: "lh" }
+    expect(response.parsed_body.fetch("airports").pluck("id")).to include(target.place_id)
+    get "/airports/search", params: { query: "lhr" }
+    expect(response.parsed_body.fetch("airports").pluck("id")).to start_with(target.place_id)
+    get "/airports/search", params: { query: "egl" }
+    expect(response.parsed_body.fetch("airports").pluck("id")).to eq([ target.place_id ])
+  end
+
   it "caps name search results at twenty airports" do
     create_list(:airport, 21)
     authenticate_member(create(:user))

@@ -15,8 +15,6 @@ const copy: AirlinePickerCopy = {
   confirmation: "I checked the search results",
   createAction: "Add airline",
   creating: "Adding airline…",
-  dialogDescription: "Search approved and unverified airlines.",
-  dialogTitle: "Choose airline",
   fields: {
     code: { description: "Two or three characters", label: "Airline code" },
     country: { label: "Country", none: "Not specified" },
@@ -25,13 +23,11 @@ const copy: AirlinePickerCopy = {
   inactive: "Inactive",
   noResults: "No airlines found",
   pending: "Unverified",
-  searchAction: "Search airlines",
   searchError: "Could not search. Try again.",
+  select: "Select an airline or clear the field",
   searchLabel: "Airline name or code",
-  searchPlaceholder: "Start typing",
   searching: "Searching…",
   submitError: "Could not add the airline. Check the fields and try again.",
-  triggerPlaceholder: "Choose airline",
   validation: {
     code: "Use a two-character or three-letter code.",
     confirmation: "Confirm that you checked the results.",
@@ -58,6 +54,7 @@ describe("AirlinePicker", () => {
     render(
       <AirlinePicker
         copy={copy}
+        clear="Clear"
         countries={[]}
         onChange={() => {}}
         searchUrl="/airlines/search"
@@ -76,11 +73,7 @@ describe("AirlinePicker", () => {
     const onChange = vi.fn()
     const user = userEvent.setup()
     renderPicker({ onChange })
-    await user.click(screen.getByRole("button", { name: "Choose airline" }))
-    await user.type(
-      screen.getByLabelText("Airline name or code"),
-      "Example{Enter}",
-    )
+    await user.type(screen.getByRole("combobox"), "Example")
     await screen.findByRole("option", { name: /Example Air/ })
     await user.keyboard("{ArrowDown}{Enter}")
     expect(onChange).toHaveBeenCalledWith(choice)
@@ -94,9 +87,7 @@ describe("AirlinePicker", () => {
     const user = userEvent.setup()
 
     renderPicker({ onChange })
-    await user.click(screen.getByRole("button", { name: "Choose airline" }))
-    await user.type(screen.getByLabelText("Airline name or code"), "Example")
-    await user.click(screen.getByRole("button", { name: "Search airlines" }))
+    await user.type(screen.getByRole("combobox"), "Example")
 
     expect(await screen.findByText("Example Air")).toBeVisible()
     expect(screen.getByText("Unverified")).toBeVisible()
@@ -117,12 +108,7 @@ describe("AirlinePicker", () => {
     const user = userEvent.setup()
 
     renderPicker({ onChange })
-    await user.click(screen.getByRole("button", { name: "Choose airline" }))
-    await user.type(
-      screen.getByLabelText("Airline name or code"),
-      "Example Air",
-    )
-    await user.click(screen.getByRole("button", { name: "Search airlines" }))
+    await user.type(screen.getByRole("combobox"), "Example Air")
     await user.click(await screen.findByRole("button", { name: "Add airline" }))
     await user.type(screen.getByLabelText("Airline code"), "E1")
     await user.click(screen.getByLabelText("I checked the search results"))
@@ -149,11 +135,12 @@ describe("AirlinePicker", () => {
 function renderPicker({
   onChange,
 }: {
-  onChange: (value: AirlineChoice) => void
+  onChange: (value: AirlineChoice | null) => void
 }) {
   return render(
     <AirlinePicker
       copy={copy}
+      clear="Clear"
       countries={[]}
       onChange={onChange}
       searchUrl="/airlines/search"

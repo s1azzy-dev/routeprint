@@ -14,13 +14,13 @@ describe("Private flight history", () => {
     renderInertiaPage(Index, {
       copy: formProps.copy,
       flights: [],
-      urls: { new: "/flights/new" },
+      urls: { new: "/" },
       pagination: { nextUrl: null, previousUrl: null },
     })
     expect(screen.getByText("No flights yet")).toBeVisible()
     expect(screen.getByRole("link", { name: "Add flight" })).toHaveAttribute(
       "href",
-      "/flights/new",
+      "/",
     )
   })
 
@@ -28,7 +28,7 @@ describe("Private flight history", () => {
     renderInertiaPage(Index, {
       copy: formProps.copy,
       flights: [formProps.exampleFlight],
-      urls: { new: "/flights/new" },
+      urls: { new: "/" },
       pagination: {
         nextUrl: "/flights?page=3",
         previousUrl: "/flights?page=1",

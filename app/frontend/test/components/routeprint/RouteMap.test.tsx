@@ -20,6 +20,8 @@ const {
       vi.fn<(id: string, options: GeoJSONSourceSpecification) => void>(),
     fitBounds: vi.fn<(bounds: [[number, number], [number, number]]) => void>(),
     getSource: vi.fn(),
+    project: vi.fn(() => ({ x: 640, y: 300 })),
+    getCenter: () => ({ lng: 180 }),
     on: vi.fn((event: string, handler: () => void) => {
       eventHandlers.set(event, handler)
     }),
@@ -85,6 +87,37 @@ describe("RouteMap", () => {
     eventHandlers.get("style.load")?.()
 
     expect(mapInstance.resize).toHaveBeenCalledOnce()
+  })
+
+  it("keeps visible saves steady and fits hidden saves past the panel only once", () => {
+    const panel = { current: document.createElement("div") }
+    panel.current.getBoundingClientRect = () => new DOMRect(20, 20, 350, 400)
+    const { rerender } = render(<RouteMap routes={[]} panel={panel} />)
+    screen.getByTestId("route-map").getBoundingClientRect = () =>
+      new DOMRect(0, 0, 1000, 700)
+    eventHandlers.get("style.load")?.()
+    mapInstance.getSource.mockReturnValue(source)
+    rerender(
+      <RouteMap routes={[route]} panel={panel} savedRouteId={route.id} />,
+    )
+    expect(mapInstance.fitBounds).not.toHaveBeenCalled()
+    mapInstance.project.mockReturnValue({ x: 160, y: 220 })
+    rerender(
+      <RouteMap
+        routes={[{ ...route, count: 3 }]}
+        panel={panel}
+        savedRouteId={route.id}
+      />,
+    )
+    eventHandlers.get("style.load")?.()
+    expect(mapInstance.fitBounds).toHaveBeenCalledOnce()
+    expect(mapInstance.fitBounds).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        padding: { left: 390, right: 40, top: 40, bottom: 40 },
+      }),
+    )
+    expect(mapConstructor).toHaveBeenCalledOnce()
   })
 
   it("removes the map on unmount", () => {

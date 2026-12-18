@@ -5,11 +5,15 @@ module Airports
       pattern = "#{Place.sanitize_sql_like(query.downcase)}%"
       names = PlaceName.where(locale:).where("lower(name) LIKE ?", pattern).select(:place_id)
       code = query.upcase
-      airports = Airport.where(iata_code: code).or(Airport.where(icao_code: code)).select(:place_id)
+      codes = "#{Airport.sanitize_sql_like(code)}%"
+      rank = Place.sanitize_sql_array([
+        "CASE WHEN airports.iata_code = ? OR airports.icao_code = ? THEN 0 " \
+        "WHEN airports.iata_code LIKE ? OR airports.icao_code LIKE ? THEN 1 ELSE 2 END", code, code, codes, codes
+      ])
       base = Place.joins(:airport)
       base.where("lower(places.name) LIKE ?", pattern)
-        .or(base.where(id: names)).or(base.where(id: airports))
-        .includes(:airport, :place_names).order(:name, :id).limit(20)
+        .or(base.where(id: names)).or(base.where("airports.iata_code LIKE ? OR airports.icao_code LIKE ?", codes, codes))
+        .includes(:airport, :place_names).order(Arel.sql(rank), :name, :id).limit(20)
     end
   end
 end
