@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-19
+
+- Updated 13 gems including Kamal 2.13.0, net-ssh 8.3.0, Pagy 43.8.10,
+  and Thruster 0.1.29. The new net-ssh release now pulls in openssl 4.1.0.
+- Updated Inertia React and Vite integrations to 3.12.0, MapLibre GL to
+  6.23.0, Radix UI to 1.9.1, and Vite to 8.4.4. Refreshed icons, animation
+  styles, React types, formatting and lint tooling.
+
 ## 2026-12-18
 
 - Successful sign-in now opens the home map.

@@ -11,17 +11,21 @@ RSpec.describe FrontendFoundationConfiguration do
   let(:package) { JSON.parse(root.join("package.json").read) }
   let(:scripts) { package.fetch("scripts") }
 
-  it "pins the approved frontend runtime and build dependencies" do
+  it "pins the approved frontend runtime dependencies" do
     expect(package.fetch("name")).to eq("routeprint")
     expect(package.fetch("dependencies")).to include(
-      "@inertiajs/react" => "3.11.0",
+      "@inertiajs/react" => "3.12.0",
       "react" => "19.3.1",
       "react-dom" => "19.3.1",
     )
+  end
+
+  it "pins the approved frontend build dependencies" do
     expect(package.fetch("devDependencies")).to include(
+      "@inertiajs/vite" => "3.12.0",
       "@tailwindcss/vite" => "4.3.5",
       "typescript" => "6.0.3",
-      "vite" => "8.4.2",
+      "vite" => "8.4.4",
       "vitest" => "5.1.2",
     )
   end
