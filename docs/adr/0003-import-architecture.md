@@ -73,8 +73,9 @@ durable. Parent finalization occurs after all items are terminal. A failed or
 partially failed run remains immutable. The normal recovery path is to inspect
 the raw stage, fix the code or source file, and start a new full run. The
 optional `RetryRun` compatibility use case can still create a successor for
-failed scope without mutating the predecessor. [Manual recovery](../DEVELOPMENT.md#recover-an-abandoned-import)
-closes abandoned work after workers stop. Periodic cleanup remains deferred.
+failed scope without mutating the predecessor. The internal recovery
+interactor assumes workers have stopped. [Admin recovery](../TODO.md#admin-recovery-for-stalled-imports)
+and periodic cleanup remain deferred.
 
 Each item follows an ordered fail-fast pipeline: complete artifact acquisition,
 complete parsing, raw source-record persistence, then normalization/matching/

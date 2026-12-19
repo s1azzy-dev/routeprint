@@ -100,8 +100,7 @@ exact dependency versions. The current stack and features are listed below.
 - Place and airport reference foundation with PostGIS points and localized names
 - Admin-only airport catalog with pagination, editing, and safe deletion
 - Admin-only airport and country import histories with guarded start actions
-- Solid Queue for background jobs in development and production, with
-  [operator recovery for interrupted imports](docs/DEVELOPMENT.md)
+- Solid Queue for background jobs in development and production
 - MapLibre home map with an OpenFreeMap vector basemap, private great-circle
   routes from flight history, and counts for repeated airport pairs
 

@@ -36,6 +36,16 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 - Try optional IATA labels next to airport dots where they fit alongside
   the flight counts.
 
+### Admin recovery for stalled imports
+
+- Add an admin-only recovery action to airport and country import history.
+  Show the run ID and source. Verify that no worker is still processing the
+  run and guard against concurrent claims. Elapsed time alone is insufficient.
+  Require confirmation, record the administrator, run, time and outcome, and
+  reuse `Imports::RecoverRun` to close unfinished items while preserving
+  completed work. Test active workers, repeated requests and delayed jobs.
+  The workflow must work without server console access.
+
 ### Reference imports seen in development on 2026-12-14
 
 The local database used a one-off bootstrap. Reproduce the following cases

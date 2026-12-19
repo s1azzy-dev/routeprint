@@ -25,6 +25,6 @@ Routeprint SHALL dispatch persisted item identifiers through Solid Queue in deve
 
 #### Scenario: Recover an interrupted run
 - **GIVEN** workers have stopped and the operator has confirmed an abandoned active run
-- **WHEN** the operator recovers its identifier
+- **WHEN** the internal recovery interactor receives the run identifier
 - **THEN** unfinished items fail, completed items remain intact and the source can start a fresh run
 - **AND** repeated recovery or delayed delivery cannot reopen the finished run

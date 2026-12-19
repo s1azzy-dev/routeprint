@@ -1,5 +1,4 @@
 require "rails_helper"
-require "rake"
 
 RSpec.describe Imports::RecoverRun do
   let(:run) { create(:imports_run, status: "running") }
@@ -22,20 +21,6 @@ RSpec.describe Imports::RecoverRun do
     expect(described_class.call(input: { run_id: run.id })).to be_failure
     expect(Imports::ProcessRunItem.call(input: { run_item_id: queued.id }).value!).to include(skipped: true)
     expect(run.reload.finished_at).to eq(finished)
-  end
-
-  it "requires explicit worker shutdown confirmation in the operator task" do
-    Rake.with_application do
-      load Rails.root.join("lib/tasks/imports.rake")
-      task = Rake::Task["imports:recover"]
-      allow(ENV).to receive(:fetch).and_call_original
-      allow(ENV).to receive(:fetch).with("RUN_ID", "").and_return(run.id.to_s)
-      allow(ENV).to receive(:[]).and_call_original
-      allow(ENV).to receive(:[]).with("WORKERS_STOPPED").and_return(nil, "yes")
-      expect { task.execute }.to raise_error(SystemExit).and output(/Stop import workers/).to_stderr
-      expect(run.reload).to be_status_running
-      expect { task.execute }.to output(/partially_failed/).to_stdout
-    end
   end
 
   it "rejects an unknown run" do

@@ -487,26 +487,17 @@ editing, and OpenSpec wrapper targets (`make openspec-install`,
 Use narrower `docker compose run --rm web ...` commands only when faster
 feedback is needed.
 
-### Recover an abandoned import
+### Import workers
 
 Development and production dispatch to Solid Queue. Run `bin/jobs` against
 the same queue database and shared storage as web. Restart both processes
 after changing queue configuration. A queue rejection fails the undispatched
 items. Already accepted work can still finish.
 
-1. Find the run number in Admin → Imports. Check the source, start time and
-   state. If jobs are merely waiting, restore the worker and let it drain.
-2. For a confirmed abandoned run, pause new starts and stop all import workers,
-   including any Puma plugin. Verify no import is executing. Elapsed time alone
-   cannot distinguish a slow import from an abandoned one.
-3. In the target application container run
-   `bin/rails imports:recover RUN_ID=<id> WORKERS_STOPPED=yes` with the
-   numeric run ID substituted. The flag is an operator assertion. The command
-   cannot check remote workers. It fails unfinished items with code
-   `abandoned`, preserves completed work and finalizes that active run only.
-4. Check the final state before restarting workers. Delayed jobs for these
-   items skip processing. Review previously applied data and the failure,
-   then start a fresh full import if needed. Recovery does not undo writes.
+If queued jobs are waiting, restore the worker and let it drain. A worker
+interrupted after claiming an item can leave the source blocked. Recovery
+logic is internal and assumes workers have stopped. There is no recovery
+command or admin action. See the [P1 follow-up](TODO.md#admin-recovery-for-stalled-imports).
 
 ### Focused Agent Commands
 
