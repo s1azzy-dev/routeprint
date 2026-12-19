@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Removed the unused Codex evaluation suite, runners, graders and skill
+  trigger examples. CI still checks project paths, skills and workflow rules.
 - Recorded the [audit and remediation plan](docs/AUDIT_2026-12-19.md).
 - Fixed airport and country import history for pending and failed runs,
   retained country refresh totals and displayed redirect notices and alerts.
