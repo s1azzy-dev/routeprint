@@ -3,7 +3,7 @@ class FlightsController < ApplicationController
   include Pagy::Method
 
   before_action :require_authentication
-  around_action :with_member_locale
+  around_action :use_request_locale
 
   def index
     authorize TravelSegment
@@ -64,10 +64,6 @@ class FlightsController < ApplicationController
   end
 
   private
-
-  def with_member_locale(&block)
-    I18n.with_locale(current_user&.locale || I18n.default_locale, &block)
-  end
 
   def history_scope
     Flights::HistoryQuery.call(scope: policy_scope(TravelSegment))

@@ -14,10 +14,6 @@ module Imports
       option :input
       option :capture_artifact, default: -> { Imports::CaptureArtifact }
 
-      ALLOWED_HOSTS = {
-        "ourairports" => %w[ourairports.com www.ourairports.com],
-        "unicode_cldr" => %w[raw.githubusercontent.com]
-      }.freeze
       MAX_BYTES = 64 * 1024 * 1024
 
       class ValidationContract < ApplicationContract
@@ -37,8 +33,7 @@ module Imports
       def call
         uri = yield parse_uri(input.fetch(:source_url))
         yield validate_uri(uri, input.fetch(:provider_key))
-        response = yield download(uri)
-        body = yield validate_response(response)
+        body = yield Imports::BoundedDownload.call(uri:, limit: MAX_BYTES)
 
         capture_artifact.call(
           input: {
@@ -72,26 +67,13 @@ module Imports
       end
 
       def validate_uri(uri, provider_key)
-        allowed_hosts = ALLOWED_HOSTS.fetch(provider_key, [])
-        return Success(uri) if uri.is_a?(URI::HTTPS) && allowed_hosts.include?(uri.host.to_s.downcase)
+        return Success(uri) if provider_key == "ourairports" && OurAirports::SourceUrl.allowed?(uri, "countries")
+        if provider_key == "unicode_cldr" && uri.is_a?(URI::HTTPS) && uri.host == "raw.githubusercontent.com" &&
+            uri.port == 443 && !uri.userinfo && uri.path.start_with?("/unicode-org/cldr-json/")
+          return Success(uri)
+        end
 
         fail_with(code: :invalid_source_url, errors: { source_url: [ "is not an allowed HTTPS source URL" ] })
-      end
-
-      def download(uri)
-        response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 10, read_timeout: 120) do |http|
-          http.get(uri.request_uri)
-        end
-        Success(response)
-      rescue Net::OpenTimeout, Net::ReadTimeout, SocketError => error
-        fail_with(code: :source_download_failed, errors: { message: [ error.class.name ] })
-      end
-
-      def validate_response(response)
-        return fail_with(code: :source_download_failed, errors: { status: [ response.code ] }) unless response.is_a?(Net::HTTPSuccess)
-        return fail_with(code: :source_artifact_too_large, errors: { byte_size: [ "exceeds limit" ] }) if response.body.bytesize > MAX_BYTES
-
-        Success(response.body)
       end
     end
   end

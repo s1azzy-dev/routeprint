@@ -8,7 +8,22 @@ module Authentication
     helper_method :authenticated?, :current_user, :current_user_session
   end
 
+  class_methods do
+    def limit_credential_requests(only: :create)
+      rate_limit to: 10, within: 3.minutes, only:, by: -> { [ action_name, request.remote_ip ] },
+        store: ActiveSupport::Cache::MemoryStore.new, with: -> { head :too_many_requests }
+    end
+  end
+
   private
+
+  def use_request_locale(&action)
+    I18n.with_locale(current_user&.locale || I18n.default_locale, &action)
+  end
+
+  def redirect_authenticated_user
+    redirect_to dashboard_path if authenticated?
+  end
 
   def authenticated?
     current_user.present?

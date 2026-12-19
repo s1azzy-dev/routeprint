@@ -14,10 +14,10 @@ RSpec.describe Imports::Wikidata::Airlines::DownloadPage, type: :interactor do
   let(:capture_artifact) { class_double(Imports::CaptureArtifact, call: Dry::Monads::Success(artifact: :artifact)) }
 
   before do
-    allow(response).to receive(:body).and_return('{"head":{"vars":[]},"results":{"bindings":[]}}')
-    allow(http).to receive(:request) do |request|
+    allow(response).to receive(:read_body).and_yield('{"head":{"vars":[]},"results":{"bindings":[]}}')
+    allow(http).to receive(:request) do |request, &block|
       received_requests << request
-      response
+      block.call(response)
     end
     allow(Net::HTTP).to receive(:start).and_yield(http)
   end

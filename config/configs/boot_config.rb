@@ -30,9 +30,6 @@ class BootConfig
     setting :level, constructor: LogLevel
   end
 
-  setting :redis do
-    setting :url, constructor: Types::String.constrained(filled: true)
-  end
 
   setting :database do
     setting :pool, constructor: PositiveInteger
@@ -43,8 +40,6 @@ class BootConfig
     setting :password, constructor: Types::String
     setting :production_password, constructor: OptionalString
     setting :name, constructor: Types::String.constrained(filled: true)
-    setting :cache_name, constructor: Types::String.constrained(filled: true)
     setting :queue_name, constructor: Types::String.constrained(filled: true)
-    setting :cable_name, constructor: Types::String.constrained(filled: true)
   end
 end

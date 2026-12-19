@@ -33,7 +33,7 @@ module Auth
     private
 
     def find_identity
-      user_identity = UserIdentity.find_by_password_reset_token(input[:token])
+      user_identity = UserIdentity.password.lock.find_by_password_reset_token(input[:token])
       return Success(user_identity) if user_identity
 
       fail_with(code: :invalid_token)

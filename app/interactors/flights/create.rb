@@ -23,11 +23,11 @@ module Flights
       return fail_with(code: :not_found) unless TravelSegmentPolicy.new(user, TravelSegment).create?
       return fail_with(code: :validation_error, errors: { base: [ :invalid ] }) unless key.match?(/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/i)
 
-      digest = EntryAttributes.digest(attributes)
       existing = user.travel_segments.find_by(creation_request_key: key)
-      return replay(existing, digest) if existing
+      return replay(existing, EntryAttributes.digest(EntryAttributes.normalize(attributes))) if existing
 
-      prepared = yield prepare_entry.call(input: { attributes: EntryAttributes.normalize(attributes) })
+      prepared = yield prepare_entry.call(input: { attributes: })
+      digest = EntryAttributes.digest(prepared.fetch(:values))
       yield duplicates.call(input: { user:, attributes: prepared[:segment],
         confirmed: attributes[:confirmed_duplicate], exclude_request_key: key })
       persist(user:, key:, digest:, prepared:)

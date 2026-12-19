@@ -57,9 +57,5 @@ module Admin
         redirect_to sign_in_path, alert: t("auth.sessions.require_authentication")
       end
     end
-
-    def use_request_locale(&action)
-      I18n.with_locale(current_user&.locale || I18n.default_locale, &action)
-    end
   end
 end

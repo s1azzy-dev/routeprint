@@ -3,8 +3,6 @@ module Imports
     module Airports
       # Normalizes one raw OurAirports row into the airport source schema.
       class Normalizer
-        FIXED_WING_TYPES = %w[large_airport medium_airport small_airport closed_airport].freeze
-
         # Normalizes a raw provider row.
         #
         # @param row [Hash] provider row keyed by CSV header
@@ -28,7 +26,8 @@ module Imports
           return Dry::Monads::Failure(code: :missing_external_uid, errors: { id: [ "is required" ] }) if external_uid.blank?
 
           type = string("type")
-          return Dry::Monads::Failure(code: :unsupported_facility_type, errors: { type: [ type ] }) unless FIXED_WING_TYPES.include?(type)
+          type = "closed_airport" if type == "closed"
+          return Dry::Monads::Failure(code: :unsupported_facility_type, errors: { type: [ type ] }) unless Eligibility.call("airport_type" => type).success?
 
           latitude = decimal("latitude_deg")
           longitude = decimal("longitude_deg")
@@ -92,7 +91,7 @@ module Imports
 
         def code(value, length)
           normalized = value&.upcase
-          normalized if normalized&.match?(/\A[A-Z0-9]{#{length}}\z/)
+          normalized if normalized&.match?(/\A[A-Z]{#{length}}\z/)
         end
       end
     end

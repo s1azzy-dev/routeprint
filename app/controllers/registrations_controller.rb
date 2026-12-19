@@ -1,4 +1,5 @@
 class RegistrationsController < ApplicationController
+  limit_credential_requests
   before_action :redirect_authenticated_user, only: %i[new create]
 
   def new
@@ -60,9 +61,5 @@ class RegistrationsController < ApplicationController
     return locale if I18n.available_locales.map(&:to_s).include?(locale)
 
     I18n.default_locale.to_s
-  end
-
-  def redirect_authenticated_user
-    redirect_to dashboard_path if authenticated?
   end
 end

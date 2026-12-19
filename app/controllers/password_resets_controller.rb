@@ -1,4 +1,5 @@
 class PasswordResetsController < ApplicationController
+  limit_credential_requests only: %i[create update]
   before_action :redirect_authenticated_user, only: %i[new create]
 
   def new
@@ -16,7 +17,7 @@ class PasswordResetsController < ApplicationController
   end
 
   def update
-    result = Auth::ResetPassword.call(input: password_reset_update_params.merge(token: params[:token]))
+    result = Auth::ResetPassword.call(input: password_reset_update_params)
 
     if result.success?
       redirect_to sign_in_path, notice: t("auth.password_resets.updated"), status: :see_other
@@ -34,7 +35,7 @@ class PasswordResetsController < ApplicationController
   end
 
   def password_reset_update_params
-    params.require(:password_reset).permit(:password, :password_confirmation).to_h.symbolize_keys
+    params.require(:password_reset).permit(:token, :password, :password_confirmation).to_h.symbolize_keys
   end
 
   def new_props
@@ -68,12 +69,9 @@ class PasswordResetsController < ApplicationController
       },
       formError: form_error,
       urls: {
+        submit: password_reset_path,
         signIn: sign_in_path
       }
     }
-  end
-
-  def redirect_authenticated_user
-    redirect_to dashboard_path if authenticated?
   end
 end

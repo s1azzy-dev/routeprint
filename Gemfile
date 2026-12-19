@@ -17,8 +17,6 @@ gem "puma", ">= 8.1.2"
 gem "vite_rails", "3.11.1"
 # Deliver React pages through Rails routes and controllers.
 gem "inertia_rails", "3.24.0"
-# Build JSON APIs with ease [https://github.com/rails/jbuilder]
-gem "jbuilder"
 gem "pagy", "~> 43.8"
 gem "pundit"
 gem "dry-configurable"
@@ -30,11 +28,8 @@ gem "bcrypt", "~> 3.1.22"
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem.
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
-# Use the database-backed adapters for Rails.cache, Active Job, and Action Cable
-gem "solid_cache"
+# Use the database-backed adapter for Active Job
 gem "solid_queue"
-gem "solid_cable"
-gem "mission_control-jobs"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false

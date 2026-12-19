@@ -1,0 +1,12 @@
+# frozen_string_literal: true
+
+require "json"
+
+coverage = JSON.parse(File.read("coverage/coverage.json")).fetch("coverage")
+paths = %r{\Aapp/(controllers|interactors|policies|queries|services|models|jobs)/}
+lines = coverage.select { |path, _| path.match?(paths) }.values.flat_map { |file| file.fetch("lines").compact }
+abort "Missing critical Ruby coverage" if lines.empty?
+
+covered = lines.count(&:positive?)
+puts format("Critical Ruby lines: %d / %d (%.2f%%)", covered, lines.length, 100.0 * covered / lines.length)
+abort "Critical Ruby line coverage below 95%" if covered * 100 < lines.length * 95

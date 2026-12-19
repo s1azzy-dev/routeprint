@@ -7,7 +7,6 @@ if ENV["ROUTEPRINT_SKIP_SIMPLECOV"] != "1" && Dir.glob(File.expand_path("**/*_sp
     skip "/config/"
     skip "/db/"
     skip "/spec/"
-    skip "/app/helpers/application_helper.rb"
     skip "/app/jobs/application_job.rb"
     skip "/app/models/application_record.rb"
     skip "/app/controllers/application_controller.rb"

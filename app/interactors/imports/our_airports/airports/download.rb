@@ -14,7 +14,6 @@ module Imports
         option :input
         option :capture_artifact, default: -> { Imports::CaptureArtifact }
 
-        ALLOWED_HOSTS = %w[ourairports.com www.ourairports.com].freeze
         MAX_BYTES = 64 * 1024 * 1024
 
         class ValidationContract < ApplicationContract
@@ -31,8 +30,7 @@ module Imports
           source_url = yield find_source_url(run)
           uri = yield parse_source_uri(source_url)
           yield validate_source_uri(uri)
-          response = yield download(uri)
-          body = yield validate_response(response)
+          body = yield Imports::BoundedDownload.call(uri:, limit: MAX_BYTES)
 
           persist_artifact(run:, item:, source_url:, body:)
         end
@@ -53,26 +51,9 @@ module Imports
         end
 
         def validate_source_uri(uri)
-          return Success(uri) if allowed_uri?(uri)
+          return Success(uri) if SourceUrl.allowed?(uri, "airports")
 
           fail_with(code: :invalid_source_url, errors: { source_url: [ "must be an HTTPS OurAirports URL" ] })
-        end
-
-        def download(uri)
-          response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 10, read_timeout: 120) do |http|
-            http.get(uri.request_uri)
-          end
-
-          Success(response)
-        rescue Net::OpenTimeout, Net::ReadTimeout, SocketError => error
-          fail_with(code: :source_download_failed, errors: { message: [ error.class.name ] })
-        end
-
-        def validate_response(response)
-          return fail_with(code: :source_download_failed, errors: { status: [ response.code ] }) unless response.is_a?(Net::HTTPSuccess)
-          return fail_with(code: :source_artifact_too_large, errors: { byte_size: [ "exceeds limit" ] }) if response.body.bytesize > MAX_BYTES
-
-          Success(response.body)
         end
 
         def persist_artifact(run:, item:, source_url:, body:)
@@ -88,10 +69,6 @@ module Imports
               metadata: { "provider" => "ourairports", "dataset" => "airports" }
             }
           )
-        end
-
-        def allowed_uri?(uri)
-          uri.is_a?(URI::HTTPS) && ALLOWED_HOSTS.include?(uri.host.to_s.downcase)
         end
       end
     end

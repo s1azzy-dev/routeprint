@@ -1,5 +1,5 @@
 module Imports
-  # Marks a run item as failed and stores its structured failure evidence.
+  # Marks a run item as failed and stores its allowlisted failure metadata.
   #
   # @example
   #   Imports::FailRunItem.call(input: { item:, error: { code: :parse_error, errors: {} } })
@@ -33,13 +33,22 @@ module Imports
     private
 
     def error_code_for(error)
-      error.respond_to?(:fetch) ? error.fetch(:code).to_s : error.class.name
+      code = error[:code] if error.is_a?(Hash)
+      code.is_a?(Symbol) ? code.to_s : "processor_error"
     end
 
     def error_message_for(error)
-      return error.fetch(:errors, {}).to_json if error.respond_to?(:fetch)
+      return {}.to_json unless error.is_a?(Hash)
 
-      error.message.to_s.truncate(500)
+      errors = error.fetch(:errors, {})
+      details = errors.slice(:row_number, :page_number, :artifact_id).transform_values do |values|
+        Array(values).select { |value| value.is_a?(Integer) && value.positive? }.take(1)
+      end
+      if error[:code] == :processor_error
+        name = Array(errors[:exception_class]).first
+        details[:exception_class] = [ name ] if name.is_a?(String) && name.match?(/\A[A-Z][\w:]{0,127}\z/)
+      end
+      details.compact_blank.to_json
     end
   end
 end

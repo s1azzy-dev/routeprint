@@ -15,6 +15,14 @@ RSpec.describe Imports::Countries::ApplyCatalog, type: :interactor do
     create_name_record("ru", "Косово")
   end
 
+  it "attributes missing XP translations to Routeprint" do
+    create(:imports_source_record, source:, last_import_run: run, record_kind: "country", external_uid: "593722",
+      normalized_payload: { "code" => "XP", "name" => "Paracel Islands (disputed)", "continent_code" => "AS" })
+    expect(result).to be_success
+    expect(Country.find_by!(code: "XP").name_for(:ru)).to include("Парасельские")
+    expect(source.source_records.find_by!(external_uid: "ru:XP").raw_payload).to include("provider" => "routeprint", "membership_id" => "593722")
+  end
+
   it "applies a complete package and records explicit provenance" do
     expect { result }.to change(Country, :count).by(1)
       .and change(CountryName, :count).by(2)

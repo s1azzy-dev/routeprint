@@ -1,9 +1,10 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# SQL schema loads omit the data inserted by historical migrations.
+# Keep existing source IDs, operator settings and provenance intact.
+Imports::Source.insert_all([
+  { key: "ourairports_airports", provider_key: "ourairports", dataset_key: "airports", target_kind: "airport",
+    fetch_mode: "remote_dump", license_key: "ourairports", attribution_text: "OurAirports" },
+  { key: "country_catalog", provider_key: "routeprint", dataset_key: "country_catalog", target_kind: "country",
+    fetch_mode: "remote_dump", license_key: "multiple", attribution_text: "OurAirports (Public Domain); Unicode CLDR (Unicode License v3)" },
+  { key: "wikidata_airlines", provider_key: "wikidata", dataset_key: "airlines", target_kind: "airline",
+    fetch_mode: "api", license_key: "cc0", attribution_text: "Wikidata (CC0)" }
+], unique_by: :key)

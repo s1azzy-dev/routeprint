@@ -26,7 +26,7 @@ module Flights
 
       in_transaction do
         flight.lock!
-        prepared = yield prepare_entry.call(input: { attributes: EntryAttributes.normalize(attributes), flight: })
+        prepared = yield prepare_entry.call(input: { attributes:, flight: })
         yield duplicates.call(input: { user:, attributes: prepared[:segment],
           confirmed: attributes[:confirmed_duplicate], exclude_id: flight.id })
         flight.assign_attributes(prepared[:segment])

@@ -37,6 +37,14 @@ RSpec.describe Imports::Wikidata::Airlines::ApplyRecord, type: :interactor do
     expect(source_record.airline_source_link).to have_attributes(airline:, match_strategy: "created_from_source")
   end
 
+  it "stops on a second QID with the same canonical name" do
+    expect(result).to be_success
+    other = create(:imports_source_record, source:, last_import_run: run, record_kind: "airline", external_uid: "Q456", normalized_payload:)
+    second = described_class.call(input: { source_record: other, run:, item: })
+    expect(second.failure[:code]).to eq(:ambiguous_airline_match)
+    expect(other.reload.airline_source_link).to be_nil
+  end
+
   it "creates a distinct airline for a code-only collision" do
     existing = create(:airline, :approved, name: "Other Air")
     create(:airline_designator, airline: existing, system: "iata", code: "E1")

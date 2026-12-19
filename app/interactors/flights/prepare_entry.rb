@@ -39,7 +39,7 @@ module Flights
       operating = yield carrier(values[:operating_airline_id], :operating_airline_id, optional: true)
       schedule = yield schedule_attributes(values, flight:, departure:, arrival:, departure_date:, arrival_date:)
 
-      Success(segment: schedule.merge(departure_place: departure, arrival_place: arrival,
+      Success(values:, segment: schedule.merge(departure_place: departure, arrival_place: arrival,
         departure_date:, arrival_date:), detail: detail_attributes(values, marketing:, operating:, flight:))
     end
 
@@ -122,8 +122,7 @@ module Flights
       code = if unchanged
         flight.flight_detail.marketing_designator
       else
-        Airlines::PickerPresenter.new(airline: marketing, flight_date: Date.iso8601(values[:departure_date]),
-          locale: :en).as_json[:preferredCode]
+        Airlines::PreferredDesignator.call(marketing, Date.iso8601(values[:departure_date]))
       end
       { marketing_airline: marketing, operating_airline: operating, flight_number: values[:flight_number],
         marketing_designator: code }

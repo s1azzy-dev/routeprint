@@ -186,10 +186,10 @@ rubocop-fix:
 	$(APP) env RUBOCOP_CACHE_ROOT=/app/tmp/rubocop bin/rubocop -A --format simple --config /app/.rubocop.yml
 
 ruby-test:
-	$(APP) bash -lc "RAILS_ENV=test bin/rails db:prepare && RAILS_ENV=test bundle exec rspec"
+	$(APP) bash -lc "RAILS_ENV=test bin/rails db:prepare && RAILS_ENV=test bundle exec rspec && ruby bin/check-critical-coverage"
 
 test: frontend-install
-	$(APP) bash -lc "bin/npm run frontend:build:test && RAILS_ENV=test bin/rails db:prepare && RAILS_ENV=test bundle exec rspec"
+	$(APP) bash -lc "bin/npm run frontend:build:test && RAILS_ENV=test bin/rails db:prepare && RAILS_ENV=test bundle exec rspec && ruby bin/check-critical-coverage"
 
 security:
 	$(APP) bash -lc "bin/bundler-audit && bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"

@@ -5,6 +5,14 @@ RSpec.describe Imports::Wikidata::Airlines::Parser do
 
   let(:fixture_path) { Rails.root.join("spec/fixtures/imports/wikidata_airlines_v1.json") }
 
+  it "prefers English and accepts multilingual labels when English is missing" do
+    bindings = [ [ "Q740844", "mul", "S7 Airlines" ], [ "Q2", "mul", "Other" ], [ "Q2", "en", "English" ] ].map do |qid, lang, name|
+      { airline: { value: "http://www.wikidata.org/entity/#{qid}" }, name: { "xml:lang" => lang, value: name } }
+    end
+    records = described_class.call(StringIO.new({ results: { bindings: } }.to_json)).fetch(:records)
+    expect(records.map { |record| record.dig(:raw_payload, "name") }).to contain_exactly("English", "S7 Airlines")
+  end
+
   it "groups the bounded SPARQL response by QID without losing raw bindings" do
     expect(page).to include(binding_count: 21, qid_count: 5, last_qid: "Q1156345")
 

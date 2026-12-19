@@ -17,13 +17,15 @@ module Imports
       run = input.fetch(:run)
       return Success(run:, marked_count: 0) unless run.mode_full?
 
+      previous = run.source.runs.status_succeeded.mode_full.order(id: :desc).first
+      expected = previous&.stats.to_h.values_at("processed_count", "excluded_count").sum(&:to_i)
+      return fail_with(code: :incomplete_snapshot) if run.source_records.count < [ expected, 1 ].max
+
       marked_count = run.source.source_records.where("last_import_run_id IS NULL OR last_import_run_id <> ?", run.id).update_all(
         status: "missing_upstream",
         updated_at: Time.current
       )
       Success(run:, marked_count:)
-    rescue KeyError => error
-      fail_with(code: :validation_error, errors: { input: [ error.message ] })
     end
   end
 end

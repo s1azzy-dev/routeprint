@@ -16,7 +16,6 @@ BootConfig.configure do |config|
 
   config.jobs.concurrency = ENV.fetch("JOB_CONCURRENCY", 1)
   config.logging.level = ENV.fetch("RAILS_LOG_LEVEL", :info)
-  config.redis.url = ENV.fetch("REDIS_URL", "redis://localhost:6379/1")
 
   config.database.pool = ENV.fetch("DB_POOL", ENV.fetch("RAILS_MAX_THREADS", 5))
   config.database.max_connections = ENV.fetch("DB_MAX_CONNECTIONS", 5)
@@ -26,20 +25,18 @@ BootConfig.configure do |config|
   config.database.password = ENV.fetch("DB_PASSWORD", "postgres")
   config.database.production_password = ENV["ROUTEPRINT_DATABASE_PASSWORD"]
   config.database.name = ENV.fetch("DB_NAME", "routeprint_#{environment_name}")
-  config.database.cache_name = ENV.fetch("DB_CACHE_NAME", "routeprint_production_cache")
   config.database.queue_name = ENV.fetch("DB_QUEUE_NAME", "routeprint_#{environment_name}_queue")
-  config.database.cable_name = ENV.fetch("DB_CABLE_NAME", "routeprint_production_cable")
 end
 
 ApplicationConfig.configure do |config|
   config.urls.host = ENV.fetch("APP_HOST", "localhost")
   config.urls.port = ENV["APP_PORT"]
-  config.urls.protocol = ENV.fetch("APP_PROTOCOL", "http")
+  config.urls.protocol = Rails.env.production? ? "https" : ENV.fetch("APP_PROTOCOL", "http")
   config.storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", :local)
   config.imports.ourairports.source_key = "ourairports_airports"
   config.imports.ourairports.source_url = ENV.fetch(
     "OURAIRPORTS_AIRPORTS_SOURCE_URL",
-    "https://ourairports.com/data/airports.csv"
+    "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv"
   )
   config.imports.wikidata_airlines.source_key = "wikidata_airlines"
   config.imports.wikidata_airlines.endpoint_url = ENV.fetch(
@@ -51,7 +48,7 @@ ApplicationConfig.configure do |config|
   config.imports.countries.source_key = "country_catalog"
   config.imports.countries.ourairports_source_url = ENV.fetch(
     "OURAIRPORTS_COUNTRIES_SOURCE_URL",
-    "https://ourairports.com/data/countries.csv"
+    "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/countries.csv"
   )
   config.imports.countries.cldr_release = ENV.fetch("CLDR_RELEASE", "49.0.0")
   config.imports.countries.cldr_source_url_template = ENV.fetch(

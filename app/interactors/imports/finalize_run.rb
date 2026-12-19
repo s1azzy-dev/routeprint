@@ -48,6 +48,7 @@ module Imports
         "total_item_count" => items.size,
         "completed_item_count" => succeeded_count,
         "failed_item_count" => failed_count,
+        "excluded_count" => items.sum { |item| item.stats.to_h.fetch("excluded_count", 0).to_i },
         "processed_count" => items.sum { |item| item.stats.to_h.fetch("processed_count", 0).to_i }
       )
 
