@@ -472,20 +472,32 @@ editing, and OpenSpec wrapper targets (`make openspec-install`,
 | Check Ruby style without changing files | `make rubocop-check` | Web container |
 | Autocorrect Ruby style explicitly | `make rubocop-fix` | Web container |
 | Compatibility RuboCop check alias | `make rubocop` | Web container |
-| Full test suite | `make test` | Web container |
+| Test asset build and RSpec | `make test` | Web container |
 | Security checks | `make security` | Web container |
 | Fast agent verification | `make agent-verify-fast` | Web container |
 | Canonical fast verification | `make verify-fast` | Web container |
 | Full local verification | `make verify` | Mixed: host OpenSpec validation plus container gates |
 | CI entrypoint | `make ci` | Web container |
 | Migration skeleton | `make migration NAME=MigrationName` | Web container |
-| Start approved import operation | Admin Service Actions page | Web container jobs after admin enqueue |
+| Start approved import operation | Admin → Imports → Airports or Countries | Admin web UI and import worker |
 | Ruby dependency freshness | `make bundle-outdated` | Web container |
 | Frontend dependency freshness | `make frontend-outdated` | Web container |
 | Dependency freshness | `make outdated` | Web container |
 
 Use narrower `docker compose run --rm web ...` commands only when faster
 feedback is needed.
+
+### Import workers
+
+Development and production dispatch to Solid Queue. Run `bin/jobs` against
+the same queue database and shared storage as web. Restart both processes
+after changing queue configuration. A queue rejection fails the undispatched
+items. Already accepted work can still finish.
+
+If queued jobs are waiting, restore the worker and let it drain. A worker
+interrupted after claiming an item can leave the source blocked. Recovery
+logic is internal and assumes workers have stopped. There is no recovery
+command or admin action. See the [P1 follow-up](TODO.md#admin-recovery-for-stalled-imports).
 
 ### Focused Agent Commands
 

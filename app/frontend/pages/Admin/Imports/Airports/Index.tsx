@@ -128,7 +128,12 @@ export default function Index({
             <TableBody>
               {runs.map((run) => (
                 <TableRow key={run.id}>
-                  <TableCell className="font-medium">{run.sourceKey}</TableCell>
+                  <TableCell className="font-medium">
+                    <span className="mr-2 text-muted-foreground">
+                      #{run.id}
+                    </span>
+                    {run.sourceKey}
+                  </TableCell>
                   <TableCell>{run.mode}</TableCell>
                   <TableCell className="max-w-72">
                     <div className="flex flex-col gap-1 text-xs">

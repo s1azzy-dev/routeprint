@@ -11,6 +11,7 @@ module Imports
   # @param input [Hash] source, mode, persisted params, items, and optional initiator
   class StartRun < ApplicationInteractor
     option :input
+    option :dispatch_items, default: -> { Imports::DispatchItems }
 
     class ValidationContract < ApplicationContract
       params do
@@ -28,10 +29,12 @@ module Imports
     end
 
     def call
+      return fail_with(code: :validation_error, errors: { items: [ "must not be empty" ] }) if input.fetch(:items).empty?
+
       source = yield find_source
       yield validate_mode
       persisted = yield persist_run(source)
-      yield enqueue_items(persisted.fetch(:items))
+      yield dispatch_items.call(input: persisted)
 
       Success(run: persisted.fetch(:run), items: persisted.fetch(:items))
     end
@@ -93,12 +96,6 @@ module Imports
           )
         end
       end
-    end
-
-    def enqueue_items(items)
-      items.each { |item| Imports::RunItemJob.perform_later(item.id) }
-
-      Success()
     end
   end
 end

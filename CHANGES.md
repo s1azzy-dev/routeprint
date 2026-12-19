@@ -2,6 +2,15 @@
 
 ## 2026-12-19
 
+- Removed the unused Codex evaluation suite, runners, graders and skill
+  trigger examples. CI still checks project paths, skills and workflow rules.
+- Recorded the [audit and remediation plan](docs/AUDIT_2026-12-19.md).
+- Fixed airport and country import history for pending and failed runs,
+  retained country refresh totals and displayed redirect notices and alerts.
+- Kept airport country links consistent with edited codes.
+- Enabled Solid Queue in development and production, serialized item claims,
+  and handled dispatch failures. The recovery interactor remains internal.
+  The [admin recovery action](docs/TODO.md#admin-recovery-for-stalled-imports) is planned.
 - Updated 13 gems including Kamal 2.13.0, net-ssh 8.3.0, Pagy 43.8.10,
   and Thruster 0.1.29. The new net-ssh release now pulls in openssl 4.1.0.
 - Updated Inertia React and Vite integrations to 3.12.0, MapLibre GL to

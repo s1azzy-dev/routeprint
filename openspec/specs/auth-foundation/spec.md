@@ -10,7 +10,7 @@ Routeprint SHALL persist account-level identity separately from authentication
 methods and SHALL normalize account email addresses before validation.
 
 #### Scenario: Register account identity
-- **WHEN** a visitor registers with a valid email, display name, locale, and password
+- **WHEN** a visitor registers with a valid email, locale, password, and matching password confirmation
 - **THEN** Routeprint creates a user with a normalized unique primary email
 - **AND** the user has the default member role and active status
 

@@ -19,8 +19,8 @@ module Imports
     end
 
     def call
-      item = yield find_item
-      claimed = yield claim_run_item.call(input: { run_item_id: item.id })
+      claimed = yield claim_run_item.call(input:)
+      item = claimed.fetch(:item)
       return Success(item:, skipped: true) if claimed.fetch(:skipped)
 
       processor_result = process(item)
@@ -52,13 +52,6 @@ module Imports
           backtrace: Array(error.backtrace)
         }
       )
-    end
-
-    def find_item
-      item = Imports::RunItem.includes(:run).find_by(id: input[:run_item_id])
-      return Success(item) if item
-
-      fail_with(code: :run_item_not_found, errors: { run_item_id: [ "not found" ] })
     end
   end
 end

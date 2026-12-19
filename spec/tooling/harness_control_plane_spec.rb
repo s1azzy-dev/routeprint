@@ -253,7 +253,6 @@ RSpec.describe HarnessControlPlane do
       "do not run network"
     )
     expect(root.join(".github/pull_request_template.md").read).to include("Dependency approval")
-    expect(root.join("bin/harness-graders/dependency-approval")).to be_executable
   end
 
   it "keeps external content policy explicit" do

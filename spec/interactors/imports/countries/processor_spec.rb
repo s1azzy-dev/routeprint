@@ -36,6 +36,14 @@ RSpec.describe Imports::Countries::Processor, type: :interactor do
     )
   end
 
+  it "persists the processed country and both translations through finalization" do
+    item.update!(status: "queued")
+
+    expect(Imports::ProcessRunItem.call(input: { run_item_id: item.id })).to be_success
+    expect(item.reload.stats).to include("processed_count" => 3)
+    expect(run.reload.stats).to include("processed_count" => 3)
+  end
+
   it "does not apply canonical records when one package artifact is unavailable" do
     item.artifacts.find_by("metadata ->> 'artifact_key' = ?", "cldr_territories_ru").destroy!
 

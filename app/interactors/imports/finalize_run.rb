@@ -32,6 +32,8 @@ module Imports
     end
 
     def finalize_locked_run(run)
+      return Success(run:, finalized: false) unless run.status_queued? || run.status_running?
+
       items = run.items.reload
       return Success(run:, finalized: false) if items.any? { |item| item.status.in?(%w[queued running]) }
 

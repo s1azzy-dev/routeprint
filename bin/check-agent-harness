@@ -2,7 +2,6 @@
 # frozen_string_literal: true
 
 require "pathname"
-require "yaml"
 
 ROOT = Pathname(__dir__).parent.expand_path
 errors = []
@@ -99,39 +98,6 @@ def check_skill_names(root, errors)
   end
 end
 
-def check_skill_trigger_cases(root, errors)
-  path = root.join("harness/skills/cases.yml")
-  unless path.file?
-    errors << "missing harness/skills/cases.yml"
-    return
-  end
-
-  registry = YAML.safe_load(path.read, aliases: false)
-  skills = Array(registry.fetch("skills"))
-  ids = skills.map { |skill| skill.fetch("id") }
-  errors << "skill trigger IDs must be unique" unless ids.uniq.size == ids.size
-
-  project_skills = root.join(".agents/skills").glob("routeprint-*/SKILL.md").map do |skill_path|
-    skill_path.dirname.basename.to_s
-  end.sort
-  missing = project_skills - ids
-  unknown = ids - project_skills
-  errors << "skill trigger registry is missing #{missing.join(", ")}" unless missing.empty?
-  errors << "skill trigger registry has unknown #{unknown.join(", ")}" unless unknown.empty?
-
-  skills.each do |skill|
-    %w[positive negative].each do |polarity|
-      examples = Array(skill[polarity])
-      errors << "#{skill.fetch("id")}: #{polarity} trigger cases are required" if examples.empty?
-      errors << "#{skill.fetch("id")}: #{polarity} trigger cases must be strings" unless examples.all? { |example| example.is_a?(String) && !example.strip.empty? }
-    end
-    overlap = Array(skill["positive"]) & Array(skill["negative"])
-    errors << "#{skill.fetch("id")}: trigger case appears in both polarities" unless overlap.empty?
-  end
-rescue Psych::Exception, KeyError, TypeError => e
-  errors << "harness/skills/cases.yml: invalid registry (#{e.message})"
-end
-
 def check_reviewer_profile(root, errors)
   path = root.join(".codex/agents/reviewer.toml")
   unless path.file?
@@ -207,7 +173,6 @@ end
 check_code_paths(ROOT, ROOT.join("AGENTS.md"), errors)
 check_code_paths(ROOT, ROOT.join("docs/CONTEXT_MAP.md"), errors, skip_once_present: true)
 check_skill_names(ROOT, errors)
-check_skill_trigger_cases(ROOT, errors)
 check_reviewer_profile(ROOT, errors)
 check_governance_contract(ROOT, errors)
 check_make_references(ROOT, errors)

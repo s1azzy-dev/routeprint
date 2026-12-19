@@ -40,7 +40,7 @@ module Imports
         processed = yield stage_artifacts(run:, item:)
         applied = yield apply_catalog.call(input: { run_id: run.id })
 
-        Success(**processed, **applied)
+        Success(stats: processed.merge(applied))
       end
 
       private

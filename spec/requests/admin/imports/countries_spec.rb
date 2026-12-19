@@ -17,7 +17,8 @@ RSpec.describe "Admin country imports", type: :request do
       create(
         :imports_run,
         source: country_source,
-        params: { "ourairports_source_url" => "https://example.test/countries.csv", "cldr_release" => "48.2.1", "secret" => "hidden" }
+        params: { "ourairports_source_url" => "https://example.test/countries.csv", "cldr_release" => "48.2.1",
+          "parser_versions" => { "ourairports" => "1", "cldr" => "2", "extra" => "hidden" }, "secret" => "hidden" }
       )
     end
 
@@ -27,7 +28,17 @@ RSpec.describe "Admin country imports", type: :request do
       expect(response).to have_http_status(:ok)
       expect(inertia.component).to eq("Admin/Imports/Countries/Index")
       expect(inertia.props[:runs]).to contain_exactly(hash_including(id: run.id, sourceKey: country_source.key))
-      expect(inertia.props[:runs].first[:parameters]).not_to have_key(:secret)
+      expect(inertia.props[:runs].first[:parameters].symbolize_keys).to eq(
+        ourairportsSourceUrl: "https://example.test/countries.csv", cldrRelease: "48.2.1",
+        ourairportsParserVersion: "1", cldrParserVersion: "2"
+      )
+    end
+
+    it "supplies the shared pending and problem labels" do
+      get admin_imports_countries_path
+
+      expect(inertia.props.dig(:copy, :timestamps, :pending)).to eq("Not finished")
+      expect(inertia.props.dig(:copy, :progress)).to include(failed: "failed", issues: "issues")
       expect(inertia.props.dig(:navigation, :sections)).to include(
         hash_including(items: include(hash_including(key: "import_countries", current: true)))
       )

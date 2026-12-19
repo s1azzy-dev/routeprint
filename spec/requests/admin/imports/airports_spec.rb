@@ -51,6 +51,15 @@ RSpec.describe "Admin airport imports", type: :request do
       expect_index_page
     end
 
+    it "translates status details and interpolates page counts in Russian" do
+      user.update!(locale: "ru")
+      get admin_imports_airports_path
+
+      expect(inertia.props.dig(:copy, :progress, :failed)).to eq("с ошибкой")
+      expect(inertia.props.dig(:copy, :timestamps, :pending)).to eq("Не завершён")
+      expect(inertia.props.dig(:copy, :pagination, :summary)).to include("2")
+    end
+
     it "serves a bounded later page" do
       stub_const("Admin::Imports::AirportsController::PAGE_SIZE", 1)
 
@@ -165,6 +174,8 @@ RSpec.describe "Admin airport imports", type: :request do
     )
     expect(inertia.props[:runs].first).not_to include(:secret, :params)
     expect(inertia.props.dig(:copy, :actions, :start)).to be_present
+    expect(inertia.props.dig(:copy, :progress)).to include(failed: "failed", issues: "issues")
+    expect(inertia.props.dig(:copy, :timestamps, :pending)).to eq("Not finished")
     expect_import_navigation
   end
 

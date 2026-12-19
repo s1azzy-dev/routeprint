@@ -20,6 +20,15 @@ RSpec.describe Imports::RetryRun, type: :interactor do
     ActiveJob::Base.queue_adapter = previous_adapter
   end
 
+  it "finishes the successor on a queue database error without changing the original" do
+    allow(ActiveJob::Base.queue_adapter).to receive(:enqueue).and_raise(SolidQueue::Job::EnqueueError)
+
+    expect(result).to be_failure
+    expect(result.failure[:code]).to eq(:enqueue_failed)
+    expect(run.retry_runs.sole).to have_attributes(status: "failed", failed_item_count: 1)
+    expect(run.reload.status).to eq("partially_failed")
+  end
+
   it "creates an auditable successor containing only failed work" do
     expect(result).to be_success
 

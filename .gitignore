@@ -17,8 +17,6 @@
 /tmp/*
 !/log/.keep
 !/tmp/.keep
-/tmp/harness-runs/
-/tmp/harness-worktrees/
 
 # Ignore pidfiles, but keep the directory.
 /tmp/pids/*

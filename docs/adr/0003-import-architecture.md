@@ -11,7 +11,8 @@
 Routeprint needs repeatable reference-data imports, beginning with the global
 OurAirports airport catalog. The canonical `Place`/`Airport` model must not take
 on provider identity, raw rows, import execution state, or source-specific
-eligibility policy. Background work already uses Rails and Solid Queue.
+eligibility policy. The selected backend is Rails Active Job with Solid Queue. Verify runtime
+configuration separately from worker startup.
 
 Imports may later grow to additional reference datasets, but user-owned files,
 flight imports, and the admin UI require separate product decisions. A
@@ -62,9 +63,9 @@ polymorphic domain links are not used.
 Solid Queue jobs receive only an import-run-item ID and use a per-item
 concurrency limit of one. Delivery is treated as at-least-once: duplicate
 delivery or a retry must not duplicate source records, links, or domain writes.
-`ClaimRunItem` performs only a simple queued-status check and transition to
-`running`; application-level leases, checkpoints, and cancellation are not part
-of this execution path. Each item is processed as one complete pass, and a
+`ClaimRunItem` locks the item while checking queued status and transitioning
+to running. A dispatch failure marks the undispatched tail failed and leaves
+accepted work to finish. Each item is processed as one complete pass, and a
 retry starts that item from the beginning.
 
 One source has at most one queued or running run. Item progress and errors are
@@ -72,8 +73,9 @@ durable. Parent finalization occurs after all items are terminal. A failed or
 partially failed run remains immutable. The normal recovery path is to inspect
 the raw stage, fix the code or source file, and start a new full run. The
 optional `RetryRun` compatibility use case can still create a successor for
-failed scope without mutating the predecessor. Periodic cleanup of abandoned
-running items is deferred to a separate maintenance job/change.
+failed scope without mutating the predecessor. The internal recovery
+interactor assumes workers have stopped. [Admin recovery](../TODO.md#admin-recovery-for-stalled-imports)
+and periodic cleanup remain deferred.
 
 Each item follows an ordered fail-fast pipeline: complete artifact acquisition,
 complete parsing, raw source-record persistence, then normalization/matching/

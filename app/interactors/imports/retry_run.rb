@@ -6,6 +6,7 @@ module Imports
   # @param input [Hash] predecessor run identifier
   class RetryRun < ApplicationInteractor
     option :input
+    option :dispatch_items, default: -> { Imports::DispatchItems }
 
     class ValidationContract < ApplicationContract
       params do
@@ -19,7 +20,7 @@ module Imports
       return fail_with(code: :run_not_retryable, errors: { run_id: [ "has no failed items" ] }) if failed_items.empty?
 
       retry_result = yield persist_retry(run:, failed_items:)
-      yield enqueue_items(retry_result.fetch(:items))
+      yield dispatch_items.call(input: retry_result)
 
       Success(run: retry_result.fetch(:run), items: retry_result.fetch(:items))
     end
@@ -64,12 +65,6 @@ module Imports
           params: item.params
         )
       end
-    end
-
-    def enqueue_items(items)
-      items.each { |item| Imports::RunItemJob.perform_later(item.id) }
-
-      Success()
     end
   end
 end

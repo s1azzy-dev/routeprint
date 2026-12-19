@@ -29,7 +29,7 @@ const props = {
       summary: "Showing 1-1 of 1 runs",
     },
     progress: { failed: "failed", issues: "issues" },
-    statuses: { succeeded: "Succeeded" },
+    statuses: { failed: "Failed", running: "Running", succeeded: "Succeeded" },
     tableCaption: "Country source runs",
     timestamps: { pending: "Still running" },
     title: "Country imports",
@@ -52,11 +52,15 @@ const props = {
       id: 1,
       issueCount: 0,
       mode: "full",
-      parameters: { cldrRelease: "48.2.1" },
+      parameters: {
+        cldrRelease: "48.2.1",
+        ourairportsParserVersion: "1",
+        cldrParserVersion: "2",
+      },
       sourceKey: "country_catalog",
-      startedAt: null,
+      startedAt: "2026-07-16T08:00:01Z",
       status: "succeeded",
-      totalCount: 2,
+      totalCount: 1,
     },
   ],
   urls: {
@@ -72,6 +76,34 @@ describe("Admin country imports index", () => {
     expect(screen.getByRole("main", { name: "Country imports" })).toBeVisible()
     expect(screen.getByText("country_catalog")).toBeVisible()
     expect(screen.getByText(/cldrRelease:/)).toBeVisible()
+  })
+
+  it("renders a pending run and a failed run with issues", () => {
+    renderInertiaPage(Index, {
+      ...props,
+      runs: [
+        {
+          ...props.runs[0]!,
+          id: 2,
+          status: "running",
+          completedCount: 0,
+          finishedAt: null,
+        },
+        {
+          ...props.runs[0]!,
+          status: "failed",
+          completedCount: 0,
+          failedCount: 1,
+          issueCount: 2,
+        },
+      ],
+    })
+    expect(screen.getByText("Running")).toBeVisible()
+    expect(screen.getByText("Failed")).toBeVisible()
+    expect(screen.getByText("Still running")).toBeVisible()
+    expect(screen.getByText("1 failed")).toBeVisible()
+    expect(screen.getByText("2 issues")).toBeVisible()
+    expect(screen.getAllByText("cldrParserVersion:")).toHaveLength(2)
   })
 
   it("starts the composite refresh from the page action", async () => {

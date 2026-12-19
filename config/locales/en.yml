@@ -78,12 +78,17 @@ en:
         airports: Airports
         countries: Countries
     imports:
+      progress:
+        failed: failed
+        issues: issues
+      timestamps:
+        pending: Not finished
       countries:
         actions:
           start: Start refresh
         flash:
           start_failed: The country catalog refresh could not be started.
-          start_unavailable: Both country catalog sources must be available.
+          start_unavailable: The country catalog is unavailable or a refresh is already active.
           started: Country catalog refresh started.
         index:
           columns:
@@ -93,7 +98,7 @@ en:
             source: Source
             status: Status
             timestamps: Timestamps
-          description: Review the paired OurAirports and CLDR source runs for the country catalog.
+          description: Review country catalog refreshes from OurAirports and CLDR.
           empty_description: Start a refresh to populate or update countries and localized names.
           empty_title: No country catalog refreshes yet
           heading: Country catalog imports

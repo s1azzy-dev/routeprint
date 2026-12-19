@@ -14,39 +14,31 @@ module Imports
     end
 
     def call
-      item = yield find_item
-      return Success(item:, skipped: true, reason: :not_queued) unless item.status_queued?
+      item_id = input.fetch(:run_item_id)
+      in_transaction do
+        item = Imports::RunItem.lock.find_by(id: item_id)
+        next fail_with(code: :run_item_not_found, errors: { run_item_id: [ "not found" ] }) unless item
+        next Success(item:, skipped: true, reason: :not_queued) unless item.status_queued?
 
-      yield claim_item(item)
-      Success(item:, skipped: false)
+        claim_item(item)
+        Success(item:, skipped: false)
+      end
+    rescue ActiveRecord::RecordInvalid => error
+      fail_with(code: :validation_error, errors: error.record.errors.to_hash)
     end
 
     private
 
-    def find_item
-      item = Imports::RunItem.includes(:run).find_by(id: input[:run_item_id])
-      return Success(item) if item
-
-      fail_with(code: :run_item_not_found, errors: { run_item_id: [ "not found" ] })
-    end
-
     def claim_item(item)
       now = Time.current
-      in_transaction do
-        item.update!(
-          status: "running",
-          started_at: item.started_at || now,
-          finished_at: nil,
-          attempts_count: item.attempts_count + 1,
-          error_code: nil,
-          error_message: nil
-        )
-        item.run.update!(status: "running", started_at: item.run.started_at || now) if item.run.status_queued?
+      item.update!(
+        status: "running", started_at: item.started_at || now, finished_at: nil,
+        attempts_count: item.attempts_count + 1, error_code: nil, error_message: nil
+      )
+      run = item.run
+      run.with_lock do
+        run.update!(status: "running", started_at: run.started_at || now) if run.status_queued?
       end
-
-      Success(item)
-    rescue ActiveRecord::RecordInvalid => error
-      fail_with(code: :validation_error, errors: error.record.errors.to_hash)
     end
   end
 end
