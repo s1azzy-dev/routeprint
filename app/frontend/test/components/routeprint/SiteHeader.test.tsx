@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
+import AppShell from "../../../components/routeprint/app-shell"
 import SiteHeader from "../../../components/routeprint/site-header"
 import { renderInertiaPage } from "../../inertia"
 
@@ -20,6 +21,19 @@ const urls = {
   signIn: "/sign_in",
   signOut: "/sign_out",
 }
+
+describe("Redirect feedback", () => {
+  it("announces only notices and alerts in the shared shell", () => {
+    renderInertiaPage(
+      AppShell,
+      { shell: { authenticated: false, labels, urls }, children: "Page" },
+      { notice: "Started", alert: "Unavailable", created_flight_id: "private" },
+    )
+    expect(screen.getByRole("status")).toHaveTextContent("Started")
+    expect(screen.getByRole("alert")).toHaveTextContent("Unavailable")
+    expect(screen.queryByText("private")).toBeNull()
+  })
+})
 
 describe("SiteHeader", () => {
   it("links members to their private flight history", () => {

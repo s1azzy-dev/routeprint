@@ -121,8 +121,8 @@ Required spec layers:
 
 Coverage targets:
 
-- Global line coverage: `>= 90%`.
-- Critical domain flows: `>= 95%`.
+- SimpleCov enforces global Ruby line coverage of `>= 90%`.
+- Critical domain flows target `>= 95%`. CI does not enforce a separate threshold.
 
 Critical flows:
 

@@ -24,6 +24,7 @@ travel data under your control.
 | Bootstrap completion plan and evidence | [`docs/INITIALIZATION_PLAN.md`](docs/INITIALIZATION_PLAN.md) |
 | Current feature specifications and active changes | [`openspec/`](openspec/) |
 | Prioritized unimplemented work | [`docs/TODO.md`](docs/TODO.md) |
+| Audit findings and remediation | [2026-12-19 audit](docs/AUDIT_2026-12-19.md) |
 | Private deployment and launch readiness | [`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md) |
 | Architecture decisions | [`docs/adr/README.md`](docs/adr/README.md) |
 | Frontend design workflow | [`docs/frontend/DESIGN_GUIDE.md`](docs/frontend/DESIGN_GUIDE.md) |
@@ -53,7 +54,8 @@ Useful local targets:
 - `make shell` - open Rails console in the web container
 - `make rubocop-check` - check Ruby style without changing files
 - `make rubocop-fix` - explicitly autocorrect Ruby style
-- `make test` - run the full test suite
+- `make test` - build test assets and run RSpec
+- `make frontend-test` - run Vitest with coverage
 - `make security` - run bundler-audit and Brakeman
 - `make frontend-check` - run frontend format, lint, typecheck, test, and build checks
 - `make frontend-verify` - run all frontend quality and build gates, including audit
@@ -69,7 +71,8 @@ Default host ports:
 
 ## Current Runtime Foundation
 
-The initialized project currently includes:
+See [Gemfile.lock](Gemfile.lock) and [package-lock.json](package-lock.json) for
+exact dependency versions. The current stack and features are listed below.
 
 - Rails 8.1.4.1
 - Ruby 4.0.10 with RubyGems/Bundler 4.1.2
@@ -79,7 +82,7 @@ The initialized project currently includes:
 - Inertia Rails
 - React 19.3.1
 - TypeScript 6.0.3
-- Vite 8.4.2
+- Vite 8.4.4
 - Tailwind 4.3.5
 - shadcn/ui primitives
 - RSpec, SimpleCov, RuboCop
@@ -96,17 +99,15 @@ The initialized project currently includes:
   owner-only detail/edit/delete pages at `/flights`
 - Place and airport reference foundation with PostGIS points and localized names
 - Admin-only airport catalog with pagination, editing, and safe deletion
-- Admin-only OurAirports airport import history with a guarded start action
+- Admin-only airport and country import histories with guarded start actions
+- Solid Queue for background jobs in development and production, with
+  [operator recovery for interrupted imports](docs/DEVELOPMENT.md)
 - MapLibre home map with an OpenFreeMap vector basemap, private great-circle
   routes from flight history, and counts for repeated airport pairs
 
-The current product surface includes authentication, password reset, a protected
-dashboard, the airport reference foundation, the admin airport catalog, and the
-admin reference-import operations screen. Private manual flight history is
-implemented and shown on the home map. User flight-history import, travel
-statistics, export, and broader admin product behavior remain future
-SDD/OpenSpec slices. Airline moderation UI remains part of its active catalog
-change; this slice supplies only the flight-side relinking boundary.
+Users can record flights on the home map and edit their history at `/flights`.
+Flight-history imports, travel statistics, export and broader admin features
+remain planned. The active airline catalog change covers the moderation UI.
 
 ## Spec-Driven Changes
 
@@ -157,10 +158,10 @@ to refresh references while preserving Routeprint's compact wrappers.
 
 ## First Product Slices
 
-Do not start with feature enthusiasm. The intended order is:
+The MVP starts with manual flight entry and the home map.
 
 ```text
-manual flights (implemented) -> map -> CSV import -> App in the Air import -> export -> launch
+manual flights and map (implemented) -> statistics -> CSV import -> App in the Air import -> export -> public launch
 ```
 
 `docs/TODO.md` is the queue, not acceptance criteria. Each business slice should

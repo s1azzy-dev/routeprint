@@ -49,12 +49,17 @@ ru:
         airports: Аэропорты
         countries: Страны
     imports:
+      progress:
+        failed: с ошибкой
+        issues: замечаний
+      timestamps:
+        pending: Не завершён
       countries:
         actions:
           start: Запустить обновление
         flash:
           start_failed: Не удалось запустить обновление справочника стран.
-          start_unavailable: Оба источника справочника стран должны быть доступны.
+          start_unavailable: Справочник стран недоступен или уже обновляется.
           started: Обновление справочника стран запущено.
         index:
           columns:
@@ -64,7 +69,7 @@ ru:
             source: Источник
             status: Статус
             timestamps: Время
-          description: История парных запусков OurAirports и CLDR для справочника стран.
+          description: История обновлений справочника стран из OurAirports и CLDR.
           empty_description: Запустите обновление, чтобы заполнить или обновить страны и переводы.
           empty_title: Обновлений справочника стран пока нет
           heading: Импорты справочника стран

@@ -472,20 +472,41 @@ editing, and OpenSpec wrapper targets (`make openspec-install`,
 | Check Ruby style without changing files | `make rubocop-check` | Web container |
 | Autocorrect Ruby style explicitly | `make rubocop-fix` | Web container |
 | Compatibility RuboCop check alias | `make rubocop` | Web container |
-| Full test suite | `make test` | Web container |
+| Test asset build and RSpec | `make test` | Web container |
 | Security checks | `make security` | Web container |
 | Fast agent verification | `make agent-verify-fast` | Web container |
 | Canonical fast verification | `make verify-fast` | Web container |
 | Full local verification | `make verify` | Mixed: host OpenSpec validation plus container gates |
 | CI entrypoint | `make ci` | Web container |
 | Migration skeleton | `make migration NAME=MigrationName` | Web container |
-| Start approved import operation | Admin Service Actions page | Web container jobs after admin enqueue |
+| Start approved import operation | Admin → Imports → Airports or Countries | Admin web UI and import worker |
 | Ruby dependency freshness | `make bundle-outdated` | Web container |
 | Frontend dependency freshness | `make frontend-outdated` | Web container |
 | Dependency freshness | `make outdated` | Web container |
 
 Use narrower `docker compose run --rm web ...` commands only when faster
 feedback is needed.
+
+### Recover an abandoned import
+
+Development and production dispatch to Solid Queue. Run `bin/jobs` against
+the same queue database and shared storage as web. Restart both processes
+after changing queue configuration. A queue rejection fails the undispatched
+items. Already accepted work can still finish.
+
+1. Find the run number in Admin → Imports. Check the source, start time and
+   state. If jobs are merely waiting, restore the worker and let it drain.
+2. For a confirmed abandoned run, pause new starts and stop all import workers,
+   including any Puma plugin. Verify no import is executing. Elapsed time alone
+   cannot distinguish a slow import from an abandoned one.
+3. In the target application container run
+   `bin/rails imports:recover RUN_ID=<id> WORKERS_STOPPED=yes` with the
+   numeric run ID substituted. The flag is an operator assertion. The command
+   cannot check remote workers. It fails unfinished items with code
+   `abandoned`, preserves completed work and finalizes that active run only.
+4. Check the final state before restarting workers. Delayed jobs for these
+   items skip processing. Review previously applied data and the failure,
+   then start a fresh full import if needed. Recovery does not undo writes.
 
 ### Focused Agent Commands
 

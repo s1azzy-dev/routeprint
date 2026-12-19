@@ -15,7 +15,7 @@ RSpec.describe Imports::ProcessRunItem, type: :interactor do
   it "processes a queued item and finalizes the parent run" do
     expect(result).to be_success
 
-    expect(processor).to have_received(:call).with(input: { run:, item: an_instance_of(Imports::RunItem) })
+    expect(processor).to have_received(:call).with(input: { run:, item: have_attributes(attempts_count: 1) })
     expect(item.reload).to have_attributes(status: "succeeded", attempts_count: 1)
     expect(run.reload.status).to eq("succeeded")
   end

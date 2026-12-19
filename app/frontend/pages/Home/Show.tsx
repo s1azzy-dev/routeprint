@@ -18,12 +18,14 @@ export default function HomeShow({
 }: HomeProps) {
   const panel = useRef<HTMLDivElement>(null)
   return (
-    <main className="relative h-[calc(100dvh-4rem-1px)] overflow-hidden bg-background text-foreground">
-      <RouteMap
-        routes={flightRoutes}
-        panel={panel}
-        savedRouteId={savedFlight?.routeId}
-      />
+    <main className="relative flex-1 overflow-hidden bg-background text-foreground">
+      <div className="absolute inset-0">
+        <RouteMap
+          routes={flightRoutes}
+          panel={panel}
+          savedRouteId={savedFlight?.routeId}
+        />
+      </div>
       {flightForm && (
         <Toaster
           position="top-right"

@@ -107,6 +107,7 @@ describe("Admin airport imports index", () => {
         .getAllByRole("link", { name: "Airports" })
         .find((link) => link.getAttribute("aria-current") === "page"),
     ).toBeDefined()
+    expect(screen.getByText("#1")).toBeVisible()
     expect(screen.getByText("ourairports_airports")).toBeVisible()
     expect(screen.getByText("Succeeded")).toBeVisible()
     expect(screen.getByText("1/1")).toBeVisible()

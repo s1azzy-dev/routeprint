@@ -37,6 +37,7 @@ rules, or making cross-cutting decisions.
 | Token-efficient agent commands | `docs/DEVELOPMENT.md`, `Makefile` |
 | Current capability behavior | `openspec/specs/` |
 | Active feature changes | `openspec/changes/`, `bin/openspec list --json` |
+| Audit findings and closure evidence | `docs/AUDIT_2026-12-19.md` |
 | Prioritized unimplemented work | `docs/TODO.md` |
 | Human project entrypoint | `README.md` |
 | Durable architecture decisions | `docs/adr/README.md`, then the specific ADR |

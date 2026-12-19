@@ -37,6 +37,29 @@ RSpec.describe Imports::StartRun, type: :interactor do
     expect_item(item)
   end
 
+  it "rejects empty runs before reserving a source" do
+    input[:items] = []
+    expect(result).to be_failure
+    expect(source.runs).to be_empty
+  end
+
+  it "releases the source when the queue refuses delivery" do
+    allow(ActiveJob::Base.queue_adapter).to receive(:enqueue).and_raise(ActiveJob::EnqueueError)
+
+    expect(result).to be_failure
+    expect(result.failure[:code]).to eq(:enqueue_failed)
+    expect(source.runs.sole).to have_attributes(status: "failed", failed_item_count: 1)
+    expect(source.runs.sole.items.sole.error_code).to eq("enqueue_failed")
+  end
+
+  it "keeps dispatched work and fails only undispatched items after partial dispatch" do
+    input[:items] += %w[second third].map { |key| { item_kind: "file", item_key: key } }
+    allow(Imports::RunItemJob).to receive(:perform_later).and_return(true, false)
+
+    expect(result).to be_failure
+    expect(source.runs.sole.items.order(:id).pluck(:status)).to eq(%w[queued failed failed])
+  end
+
   private
 
   def expect_run(run)

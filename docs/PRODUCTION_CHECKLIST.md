@@ -20,9 +20,9 @@ They establish a baseline only. Repeat the checks on the target architecture.
 
 ## 1. Prepare the application
 
-- [ ] In [production.rb](../config/environments/production.rb), set
-  `config.active_job.queue_adapter = :solid_queue`. The local production
-  boot reported `AsyncAdapter` even with the Puma queue plugin enabled.
+- [x] Configure [production Active Job](../config/environments/production.rb) for Solid Queue.
+- [ ] Verify the actual adapter in the release image and rehearse
+  [abandoned import recovery](DEVELOPMENT.md#recover-an-abandoned-import).
 - [ ] Run one dedicated `bin/jobs` role from the web image. Keep
   `SOLID_QUEUE_IN_PUMA=false`. Verify the queue database, scheduler, job
   concurrency and connection pools. Stop the worker, enqueue a test import,
