@@ -3,9 +3,7 @@ module Imports
     queue_as :imports
 
     def perform
-      Run.ready_to_finalize.find_each do |run|
-        FinalizeRun.call(input: { run_id: run.id }).value!
-      end
+      FinalizeRuns.call.value!
     end
   end
 end
