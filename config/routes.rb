@@ -28,6 +28,7 @@ Rails.application.routes.draw do
     resources :airports, only: %i[index edit update destroy], param: :place_id
 
     namespace :imports do
+      post ":catalog/:id/finalize", to: "finalizations#create", as: :finalize, constraints: { catalog: /airports|countries/, id: /\d+/ }
       resources :airports, only: %i[index create], controller: "airports"
       resources :countries, only: %i[index create], controller: "countries"
     end

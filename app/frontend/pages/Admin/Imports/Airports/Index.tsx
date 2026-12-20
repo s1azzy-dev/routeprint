@@ -1,6 +1,18 @@
 import { router } from "@inertiajs/react"
 import { DatabaseBackupIcon, PlayIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -34,6 +46,8 @@ export interface AdminImportRunRow {
   completedCount: number
   createdAt: string
   failedCount: number
+  finalizeUrl: string | null
+  finalizeInMs: number
   finishedAt: string | null
   id: number
   issueCount: number
@@ -48,6 +62,7 @@ export interface AdminImportRunRow {
 export interface AdminAirportImportsIndexPageProps {
   copy: {
     actions: { start: string }
+    finalization: { action: string; cancel: string; description: string }
     columns: {
       mode: string
       parameters: string
@@ -149,6 +164,14 @@ export default function Index({
                     <Badge variant={statusVariant(run.status)}>
                       {copy.statuses[run.status] ?? run.status}
                     </Badge>
+                    {run.finalizeUrl && (
+                      <FinalizeImport
+                        key={run.finalizeInMs}
+                        run={run}
+                        url={run.finalizeUrl}
+                        copy={copy.finalization}
+                      />
+                    )}
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1 text-sm">
@@ -225,6 +248,57 @@ export default function Index({
         </Pagination>
       </div>
     </AdminLayout>
+  )
+}
+
+function FinalizeImport({
+  run,
+  url,
+  copy,
+}: {
+  run: AdminImportRunRow
+  url: string
+  copy: AdminAirportImportsIndexPageProps["copy"]["finalization"]
+}) {
+  const [ready, setReady] = useState(run.finalizeInMs === 0)
+  useEffect(() => {
+    if (run.finalizeInMs === 0) return
+    const timer = window.setTimeout(() => setReady(true), run.finalizeInMs)
+    return () => window.clearTimeout(timer)
+  }, [run.finalizeInMs])
+
+  if (!ready) return null
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          className="mt-2 block"
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          {copy.action}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {copy.action} #{run.id} · {run.sourceKey}
+          </AlertDialogTitle>
+          <AlertDialogDescription>{copy.description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{copy.cancel}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => router.post(url, { confirmed: true })}
+          >
+            {copy.action}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 

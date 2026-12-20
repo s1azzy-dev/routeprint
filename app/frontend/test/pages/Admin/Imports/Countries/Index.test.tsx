@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { act, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -10,6 +10,11 @@ import { renderInertiaPage } from "../../../../inertia"
 const props = {
   copy: {
     actions: { start: "Start refresh" },
+    finalization: {
+      action: "Finalize",
+      cancel: "Cancel",
+      description: "Unfinished items will fail.",
+    },
     columns: {
       mode: "Mode",
       parameters: "Parameters",
@@ -48,6 +53,8 @@ const props = {
       completedCount: 1,
       createdAt: "2026-07-16T08:00:00Z",
       failedCount: 0,
+      finalizeUrl: null,
+      finalizeInMs: 0,
       finishedAt: "2026-07-16T08:05:00Z",
       id: 1,
       issueCount: 0,
@@ -76,6 +83,31 @@ describe("Admin country imports index", () => {
     expect(screen.getByRole("main", { name: "Country imports" })).toBeVisible()
     expect(screen.getByText("country_catalog")).toBeVisible()
     expect(screen.getByText(/cldrRelease:/)).toBeVisible()
+  })
+
+  it("shows finalization at the deadline without a server request", async () => {
+    vi.useFakeTimers()
+    try {
+      renderInertiaPage(Index, {
+        ...props,
+        runs: [
+          {
+            ...props.runs[0]!,
+            status: "running",
+            finishedAt: null,
+            finalizeUrl: "/admin/imports/countries/1/finalize",
+            finalizeInMs: 1000,
+          },
+        ],
+      })
+      expect(screen.queryByText("Finalize")).toBeNull()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000)
+      })
+      expect(screen.getByText("Finalize")).toBeVisible()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("renders a pending run and a failed run with issues", () => {

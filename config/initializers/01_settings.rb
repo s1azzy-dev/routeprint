@@ -33,6 +33,7 @@ ApplicationConfig.configure do |config|
   config.urls.port = ENV["APP_PORT"]
   config.urls.protocol = Rails.env.production? ? "https" : ENV.fetch("APP_PROTOCOL", "http")
   config.storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", :local)
+  config.imports.finalize_after_minutes = ENV.fetch("IMPORT_FINALIZE_AFTER_MINUTES", 120)
   config.imports.ourairports.source_key = "ourairports_airports"
   config.imports.ourairports.source_url = ENV.fetch(
     "OURAIRPORTS_AIRPORTS_SOURCE_URL",

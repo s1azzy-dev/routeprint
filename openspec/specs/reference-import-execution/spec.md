@@ -56,3 +56,15 @@ Routeprint SHALL count known excluded facilities separately and preserve source 
 - **WHEN** OurAirports lists XP as 593722 and a required CLDR translation is absent
 - **THEN** the local translation retains its Routeprint provenance
 - **AND** other missing translations and ambiguous matches still fail the refresh
+
+### Requirement: Exclusive manual closure
+Routeprint SHALL prevent manual finalization from racing worker claims and processing.
+
+#### Scenario: Active worker
+- **WHEN** a worker holds the run during a confirmed finalization request
+- **THEN** the action refuses immediately without changing the run or its items
+
+#### Scenario: Abandoned run
+- **WHEN** an eligible run has no worker and finalization acquires exclusive access
+- **THEN** only unfinished items fail as abandoned and existing finalization computes the outcome
+- **AND** concurrent claims, delayed jobs and repeated submissions cannot overwrite completion or reopen the run

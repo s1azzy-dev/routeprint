@@ -78,6 +78,15 @@ en:
         airports: Airports
         countries: Countries
     imports:
+      finalization:
+        action: Finalize
+        cancel: Cancel
+        description: Unfinished items will be marked as failed. Completed items will be kept. You can start a new import afterwards.
+        completed: Import finalized. You can start a new import.
+        unconfirmed: Confirm finalization first.
+        worker_active: A worker is still processing this import. Try again later.
+        active_run_not_found: This import is no longer active.
+        too_early: This import is too recent to finalize.
       progress:
         failed: failed
         issues: issues

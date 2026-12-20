@@ -494,10 +494,19 @@ the same queue database and shared storage as web. Restart both processes
 after changing queue configuration. A queue rejection fails the undispatched
 items. Already accepted work can still finish.
 
-If queued jobs are waiting, restore the worker and let it drain. A worker
-interrupted after claiming an item can leave the source blocked. Recovery
-logic is internal and assumes workers have stopped. There is no recovery
-command or admin action. See the [P1 follow-up](TODO.md#admin-recovery-for-stalled-imports).
+If queued jobs are waiting, restore the worker and let it drain. For an
+abandoned airport or country import, open its admin history and choose
+**Finalize**. Check the run ID and source before confirming. The button
+appears after `IMPORT_FINALIZE_AFTER_MINUTES` (default 120), measured from
+creation while queued and from start while running. The server checks the
+deadline and worker lock on submission. If a worker is active, wait for
+it to finish. Otherwise unfinished items fail as abandoned and completed
+work stays intact. Start a new import from the same page if needed.
+
+Use direct or session-pooled PostgreSQL connections for workers. Drain
+workers running the old version before deploying the finalization action.
+The application logs `admin_import_finalization` with the administrator,
+run, source, outcome and timestamp.
 
 ### Focused Agent Commands
 

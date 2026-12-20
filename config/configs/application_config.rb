@@ -19,6 +19,8 @@ class ApplicationConfig
   end
 
   setting :imports do
+    setting :finalize_after_minutes, constructor: Types::Params::Integer.constrained(gt: 0)
+
     setting :ourairports do
       setting :source_key, constructor: Types::String.constrained(filled: true)
       setting :source_url, constructor: Types::String.constrained(filled: true)

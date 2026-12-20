@@ -1,10 +1,21 @@
 require "rails_helper"
 
 RSpec.describe Imports::RecoverRun do
-  let(:run) { create(:imports_run, status: "running") }
+  let(:run) { create(:imports_run, status: "running", started_at: 2.hours.ago, created_at: 3.hours.ago) }
   let!(:running) { create(:imports_run_item, run:, status: "running") }
   let!(:queued) { create(:imports_run_item, run:, item_key: "queued") }
   let!(:done) { create(:imports_run_item, run:, item_key: "done", status: "succeeded", stats: { "processed_count" => 5 }) }
+
+  it "rejects a recently started run even after a long queue wait" do
+    run.update!(started_at: 1.minute.ago)
+    expect(described_class.call(input: { run_id: run.id }).failure[:code]).to eq(:too_early)
+    expect(running.reload).to be_status_running
+  end
+
+  it "honors the configured delay" do
+    allow(ApplicationConfig.config.imports).to receive(:finalize_after_minutes).and_return(180)
+    expect(described_class.call(input: { run_id: run.id }).failure[:code]).to eq(:too_early)
+  end
 
   it "closes only unfinished items, preserves progress and releases the active source" do
     expect(described_class.call(input: { run_id: run.id })).to be_success
