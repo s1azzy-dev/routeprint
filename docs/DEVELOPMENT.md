@@ -494,20 +494,21 @@ the same queue database and shared storage as web. Restart both processes
 after changing queue configuration. A queue rejection fails the undispatched
 items. Already accepted work can still finish.
 
-If queued jobs are waiting, restore the worker and let it drain. For an
-abandoned airport or country import, open its admin history and choose
-**Finalize**. Check the run ID and source before confirming. The button
-appears after `IMPORT_FINALIZE_AFTER_MINUTES` (default 120), measured from
-creation while queued and from start while running. The server checks the
-deadline and checks Solid Queue claims on submission. If a job is still
-claimed, wait for the worker to finish or for Solid Queue to clean up
-the failed process. A live but stuck process may retain its claim indefinitely.
-An unavailable queue also blocks closure. Otherwise unfinished items fail
-as abandoned and completed work stays intact. Start a new import from the
-same page if needed.
+Keep the Solid Queue scheduler enabled. In development and production
+`Imports::FinalizeRunsJob` runs every minute. It aggregates only active runs
+whose items have all succeeded or failed. A source stays reserved until this
+step completes, including after a dispatch failure.
 
-The application logs `admin_import_finalization` with the administrator,
-run, source, outcome and timestamp.
+Every five minutes `Imports::FailStaleRunItemsJob` checks unfinished items.
+`IMPORT_ITEM_TTL_MINUTES` defaults to 120 minutes from creation for queued
+items and from start for running items. An expired item without a Solid Queue
+claim fails as `abandoned`, even if still waiting in a queue backlog. Late
+deliveries skip it. The next aggregation handles the parent.
+
+If imports stall, check the scheduler, queue backlog and worker health.
+An unavailable queue fails the check and the next scheduled pass retries.
+A live but stuck worker can retain its claim indefinitely. Restore workers
+and allow Solid Queue to clean up dead processes before starting a fresh run.
 
 ### Focused Agent Commands
 

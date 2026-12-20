@@ -23,11 +23,16 @@ Routeprint SHALL dispatch persisted item identifiers through Solid Queue in deve
 - **WHEN** country and translation records are applied
 - **THEN** processed totals are preserved on the item and final run
 
+#### Scenario: Scheduled aggregation
+- **WHEN** the minute task sees an active run with all items succeeded or failed
+- **THEN** it alone finalizes the run without changing items
+- **AND** active items prevent finalization regardless of age
+
 #### Scenario: Recover an interrupted run
-- **GIVEN** workers have stopped and the operator has confirmed an abandoned active run
-- **WHEN** the internal recovery interactor receives the run identifier
-- **THEN** unfinished items fail, completed items remain intact and the source can start a fresh run
-- **AND** repeated recovery or delayed delivery cannot reopen the finished run
+- **WHEN** the five-minute task finds an unclaimed queued or running item past its own TTL (default 120 minutes)
+- **THEN** it fails only that item as abandoned under lock without changing the run
+- **AND** a claimed item or unavailable queue prevents that item from being failed
+- **AND** late deliveries and repeated sweeps preserve completed work
 
 ### Requirement: Bounded acquisition and safe failures
 Reference imports SHALL limit response bytes during reading, preserve UTF-8 data and retain only safe failure metadata.
@@ -56,19 +61,3 @@ Routeprint SHALL count known excluded facilities separately and preserve source 
 - **WHEN** OurAirports lists XP as 593722 and a required CLDR translation is absent
 - **THEN** the local translation retains its Routeprint provenance
 - **AND** other missing translations and ambiguous matches still fail the refresh
-
-### Requirement: Exclusive manual closure
-Routeprint SHALL refuse manual closure while Solid Queue reports a claim for an unfinished item and serialize closure with item claims.
-
-#### Scenario: Active worker
-- **WHEN** a matching job is claimed during a confirmed finalization request
-- **THEN** the action refuses without changing the run or its items
-
-#### Scenario: Abandoned run
-- **WHEN** an eligible run has no claimed job and finalization locks its items
-- **THEN** only unfinished items fail as abandoned and existing finalization computes the outcome
-- **AND** concurrent claims, delayed jobs and repeated submissions cannot overwrite completion or reopen the run
-
-#### Scenario: Queue unavailable
-- **WHEN** the server cannot check queue ownership
-- **THEN** the import remains unchanged and the administrator receives an error

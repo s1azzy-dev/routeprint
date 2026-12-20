@@ -5,7 +5,6 @@ module Imports
   # @param input [Hash] persisted run and its new items in dispatch order
   class DispatchItems < ApplicationInteractor
     option :input
-    option :finalize_run, default: -> { Imports::FinalizeRun }
 
     class ValidationContract < ApplicationContract
       params do
@@ -20,7 +19,7 @@ module Imports
       items.each_with_index do |item, index|
         next if enqueue(item)
 
-        yield close_undispatched(run, items.drop(index))
+        close_undispatched(run, items.drop(index))
         return fail_with(code: :enqueue_failed)
       end
 
@@ -36,13 +35,10 @@ module Imports
     end
 
     def close_undispatched(run, items)
-      in_transaction do
-        now = Time.current
-        run.items.status_queued.where(id: items.map(&:id)).update_all(
-          status: "failed", error_code: "enqueue_failed", finished_at: now, updated_at: now
-        )
-        finalize_run.call(input: { run_id: run.id })
-      end
+      now = Time.current
+      run.items.status_queued.where(id: items.map(&:id)).update_all(
+        status: "failed", error_code: "enqueue_failed", finished_at: now, updated_at: now
+      )
     end
   end
 end

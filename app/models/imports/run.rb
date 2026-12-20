@@ -23,12 +23,6 @@ module Imports
       numericality: { greater_than_or_equal_to: 0 }
 
     scope :active, -> { where(status: %w[queued running]) }
-
-    def finalizable_at
-      return unless status_queued? || status_running?
-
-      origin = status_running? ? (started_at || created_at) : created_at
-      origin + ApplicationConfig.config.imports.finalize_after_minutes.minutes
-    end
+    scope :ready_to_finalize, -> { active.where.not(id: RunItem.active.select(:run_id)) }
   end
 end

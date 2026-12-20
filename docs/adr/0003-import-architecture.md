@@ -74,14 +74,13 @@ durable. Parent finalization occurs after all items are terminal. A failed or
 partially failed run remains immutable. The normal recovery path is to inspect
 the raw stage, fix the code or source file, and start a new full run. The
 optional `RetryRun` compatibility use case can still create a successor for
-failed scope without mutating the predecessor. Administrators can close an abandoned
-airport or country run after the configured delay. Manual closure locks unfinished
-items in ID order before the run, matching the worker's item-first claim
-order. It checks Solid Queue for claimed jobs using the existing per-item
-concurrency keys. A claim or a queue read failure blocks closure. Later
-deliveries recheck the item state under lock. This assumes that workers
-stop processing if they lose ownership. Process cleanup belongs to Solid
-Queue.
+failed scope without mutating the predecessor. Two independent recurring tasks own completion.
+The minute task aggregates only terminal items under the parent lock.
+The five-minute task locks each expired item, rechecks its deadline and
+checks the Solid Queue claim using the per-item concurrency key. Only an
+unclaimed expired item can fail as abandoned. Later deliveries recheck
+status under the same item lock. Workers must stop processing if they lose
+ownership. Solid Queue owns process cleanup.
 
 Each item follows an ordered fail-fast pipeline: complete artifact acquisition,
 complete parsing, raw source-record persistence, then normalization/matching/

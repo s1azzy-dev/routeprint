@@ -2,9 +2,8 @@
 
 ## 2026-12-20
 
-- Added confirmed manual finalization for stalled airport and country imports.
-  The default delay is two hours. Solid Queue claims prevent closure,
-  completed work is preserved and admin actions are logged. See
+- Scheduled import aggregation every minute and stale item checks every
+  five minutes. Unclaimed items expire after two hours by default. See
   [Import workers](docs/DEVELOPMENT.md#import-workers).
 - Queued password recovery, moved tokens to URL fragments, serialized reset
   consumption and limited authentication writes. Request a new reset link

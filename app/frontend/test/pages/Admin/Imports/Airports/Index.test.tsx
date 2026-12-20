@@ -10,11 +10,6 @@ import { renderInertiaPage } from "../../../../inertia"
 const props = {
   copy: {
     actions: { start: "Start import" },
-    finalization: {
-      action: "Finalize",
-      cancel: "Cancel",
-      description: "Unfinished items will fail.",
-    },
     columns: {
       mode: "Mode",
       parameters: "Parameters",
@@ -81,8 +76,6 @@ const props = {
       completedCount: 1,
       createdAt: "2026-07-15T08:00:00Z",
       failedCount: 0,
-      finalizeUrl: null,
-      finalizeInMs: 0,
       finishedAt: "2026-07-15T08:05:00Z",
       id: 1,
       issueCount: 0,
@@ -104,28 +97,6 @@ const props = {
 }
 
 describe("Admin airport imports index", () => {
-  it("posts only after confirming the run and source", async () => {
-    const user = userEvent.setup()
-    const post = vi.spyOn(router, "post").mockImplementation(() => undefined)
-    const finalizeUrl = "/admin/imports/airports/1/finalize"
-    const runs = [
-      { ...props.runs[0]!, status: "running", finishedAt: null, finalizeUrl },
-    ]
-    renderInertiaPage(Index, { ...props, runs })
-    await user.click(screen.getByRole("button", { name: "Finalize" }))
-    const dialog = screen.getByRole("alertdialog")
-    expect(dialog).toHaveTextContent("#1")
-    expect(dialog).toHaveTextContent("ourairports_airports")
-    await user.click(within(dialog).getByText("Cancel"))
-    expect(post).not.toHaveBeenCalled()
-    await user.click(screen.getByRole("button", { name: "Finalize" }))
-    await user.click(
-      within(screen.getByRole("alertdialog")).getByText("Finalize"),
-    )
-    expect(post).toHaveBeenCalledWith(finalizeUrl, { confirmed: true })
-    post.mockRestore()
-  })
-
   it("renders the imports navigation, table, progress, and status", () => {
     renderInertiaPage(Index, props, {}, "/admin/imports/airports")
 
@@ -136,7 +107,6 @@ describe("Admin airport imports index", () => {
         .getAllByRole("link", { name: "Airports" })
         .find((link) => link.getAttribute("aria-current") === "page"),
     ).toBeDefined()
-    expect(screen.queryByText("Finalize")).toBeNull()
     expect(screen.getByText("#1")).toBeVisible()
     expect(screen.getByText("ourairports_airports")).toBeVisible()
     expect(screen.getByText("Succeeded")).toBeVisible()

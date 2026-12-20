@@ -23,10 +23,7 @@ module Admin
     attr_reader :catalog, :pagy, :runs
 
     def row(run)
-      deadline = run.finalizable_at
       {
-        finalizeUrl: deadline && Rails.application.routes.url_helpers.admin_imports_finalize_path(catalog:, id: run.id),
-        finalizeInMs: deadline ? [ ((deadline - Time.current) * 1000).ceil, 0 ].max : 0,
         id: run.id, sourceKey: run.source.key, mode: run.mode, status: run.status,
         parameters: parameters(run.params.to_h),
         totalCount: run.total_item_count, completedCount: run.completed_item_count,
@@ -57,7 +54,6 @@ module Admin
       {
         title: I18n.t("#{index}.title"), heading: I18n.t("#{index}.heading"),
         description: I18n.t("#{index}.description"), toolbarLabel: I18n.t("admin.shell.toolbar_label"),
-        finalization: I18n.t("admin.imports.finalization").slice(:action, :cancel, :description),
         actions: { start: I18n.t("#{prefix}.actions.start") },
         emptyTitle: I18n.t("#{index}.empty_title"), emptyDescription: I18n.t("#{index}.empty_description"),
         tableCaption: I18n.t("#{index}.table_caption"), columns: I18n.t("#{index}.columns"),

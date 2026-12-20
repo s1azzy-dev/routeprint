@@ -22,8 +22,8 @@ They establish a baseline only. Repeat the checks on the target architecture.
 
 - [x] Configure [production Active Job](../config/environments/production.rb) for Solid Queue.
 - [ ] Verify the actual adapter in the release image. Confirm that web and
-  workers share the same Solid Queue database and [manual finalization](DEVELOPMENT.md#import-workers)
-  refuses to close an import with a claimed job.
+  workers share the same Solid Queue database and [scheduled import maintenance](DEVELOPMENT.md#import-workers)
+  skips claimed items and closes completed runs.
 - [ ] Run one dedicated `bin/jobs` role from the web image. Keep
   `SOLID_QUEUE_IN_PUMA=false`. Verify the queue database, scheduler, job
   concurrency and connection pools. Stop the worker, enqueue a test import,

@@ -12,12 +12,12 @@ RSpec.describe Imports::ProcessRunItem, type: :interactor do
     allow(processor).to receive(:call).and_return(Dry::Monads::Success(stats: { "processed_count" => 1 }))
   end
 
-  it "processes a queued item and finalizes the parent run" do
+  it "processes a queued item without finalizing the parent run" do
     expect(result).to be_success
 
     expect(processor).to have_received(:call).with(input: { run:, item: have_attributes(attempts_count: 1) })
     expect(item.reload).to have_attributes(status: "succeeded", attempts_count: 1)
-    expect(run.reload.status).to eq("succeeded")
+    expect(run.reload.status).to eq("running")
   end
 
   context "when the item already succeeded" do
@@ -50,13 +50,13 @@ RSpec.describe Imports::ProcessRunItem, type: :interactor do
   context "when the processor raises" do
     before { allow(processor).to receive(:call).and_raise(StandardError, "provider failure") }
 
-    it "marks the item failed and finalizes the parent run" do
+    it "marks the item failed without finalizing the parent run" do
       allow(Rails.logger).to receive(:error)
       expect(result).to be_success
       expect(Rails.logger).not_to have_received(:error).with(/provider failure/)
       expect(item.reload).to have_attributes(status: "failed", error_code: "processor_error")
       expect(JSON.parse(item.error_message)).to eq("exception_class" => [ "StandardError" ])
-      expect(run.reload.status).to eq("failed")
+      expect(run.reload.status).to eq("running")
     end
   end
 end

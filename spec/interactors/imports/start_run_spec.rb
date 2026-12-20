@@ -43,11 +43,13 @@ RSpec.describe Imports::StartRun, type: :interactor do
     expect(source.runs).to be_empty
   end
 
-  it "releases the source when the queue refuses delivery" do
+  it "defers finalization when the queue refuses delivery" do
     allow(ActiveJob::Base.queue_adapter).to receive(:enqueue).and_raise(ActiveJob::EnqueueError)
 
     expect(result).to be_failure
     expect(result.failure[:code]).to eq(:enqueue_failed)
+    expect(source.runs.sole).to be_status_queued
+    Imports::FinalizeRunsJob.perform_now
     expect(source.runs.sole).to have_attributes(status: "failed", failed_item_count: 1)
     expect(source.runs.sole.items.sole.error_code).to eq("enqueue_failed")
   end
