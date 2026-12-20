@@ -6,10 +6,8 @@ RSpec.describe Imports::RecoverRun, :concurrent do
   let!(:source) { create(:imports_source, key: SecureRandom.uuid) }
   let!(:run) { create(:imports_run, source:, status: "running", started_at: 3.hours.ago) }
   let!(:item) { create(:imports_run_item, run:) }
-  let!(:pending) { create(:imports_run_item, run:, item_key: "pending") }
 
   after do
-    pending.destroy!
     item.destroy!
     run.reload.destroy!
     source.reload.destroy!
@@ -24,22 +22,14 @@ RSpec.describe Imports::RecoverRun, :concurrent do
     expect(item.reload.attempts_count).to eq(0)
   end
 
-  it "refuses closure during processing and releases the worker lock afterwards" do
-    processor = class_double(Imports::SourceProcessor)
-    allow(processor).to receive(:call) do
-      expect(recover_elsewhere(run.id).failure[:code]).to eq(:worker_active)
-      expect(item.reload).to be_status_running
-      Dry::Monads::Success(stats: {})
+  it "locks queued items before looking for a Solid Queue claim" do
+    allow(Imports::RunItemJob).to receive(:claimed_for?) do |ids|
+      expect(ids).to eq([ item.id ])
+      expect(on_another_connection { Imports::ClaimRunItem.call(input: { run_item_id: item.id }) }).to eq(:locked)
+      false
     end
-
-    expect(Imports::ProcessRunItem.call(input: { run_item_id: item.id }, processor:)).to be_success
-    expect(recover_elsewhere(run.id)).to be_success
-    expect(item.reload).to be_status_succeeded
-    expect(pending.reload).to be_status_failed
-  end
-
-  def recover_elsewhere(id)
-    on_another_connection { described_class.call(input: { run_id: id }) }
+    expect(described_class.call(input: { run_id: run.id })).to be_success
+    expect(item.reload).to be_status_failed
   end
 
   def on_another_connection

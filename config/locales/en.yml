@@ -84,7 +84,8 @@ en:
         description: Unfinished items will be marked as failed. Completed items will be kept. You can start a new import afterwards.
         completed: Import finalized. You can start a new import.
         unconfirmed: Confirm finalization first.
-        worker_active: A worker is still processing this import. Try again later.
+        queue_unavailable: Could not check the queue. Try again later.
+        worker_active: A worker still has a job for this import. Try again later.
         active_run_not_found: This import is no longer active.
         too_early: This import is too recent to finalize.
       progress:

@@ -75,11 +75,13 @@ partially failed run remains immutable. The normal recovery path is to inspect
 the raw stage, fix the code or source file, and start a new full run. The
 optional `RetryRun` compatibility use case can still create a successor for
 failed scope without mutating the predecessor. Administrators can close an abandoned
-airport or country run after the configured delay. Workers hold a shared
-session advisory lock for the run from before claim through completion.
-Manual closure attempts an exclusive transaction lock on the same negative
-bigint run key before locking the run row. This excludes concurrent claims
-without wrapping downloads in a transaction. No periodic cleanup is needed.
+airport or country run after the configured delay. Manual closure locks unfinished
+items in ID order before the run, matching the worker's item-first claim
+order. It checks Solid Queue for claimed jobs using the existing per-item
+concurrency keys. A claim or a queue read failure blocks closure. Later
+deliveries recheck the item state under lock. This assumes that workers
+stop processing if they lose ownership. Process cleanup belongs to Solid
+Queue.
 
 Each item follows an ordered fail-fast pipeline: complete artifact acquisition,
 complete parsing, raw source-record persistence, then normalization/matching/

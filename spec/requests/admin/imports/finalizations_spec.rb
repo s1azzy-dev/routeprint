@@ -20,10 +20,10 @@ RSpec.describe "Admin import finalization", type: :request do
     before { authenticate_member(admin) }
 
     it "renders the action without testing the worker" do
-      allow(Imports::RunLock).to receive(:try_finalize).and_call_original
+      allow(SolidQueue::Job).to receive(:joins).and_call_original
       get admin_imports_airports_path
       expect(inertia.props[:runs].sole[:finalizeUrl]).to eq(path)
-      expect(Imports::RunLock).not_to have_received(:try_finalize)
+      expect(SolidQueue::Job).not_to have_received(:joins)
     end
 
     it "logs confirmed closure" do
@@ -56,12 +56,28 @@ RSpec.describe "Admin import finalization", type: :request do
     it "rejects the wrong catalog and finalizes from country history" do
       source.update!(key: ApplicationConfig.config.imports.countries.source_key)
       post path, params: { confirmed: true }
+      expect(response).to have_http_status(:not_found)
       expect(item.reload).to be_status_queued
       get admin_imports_countries_path
       url = inertia.props[:runs].sole.fetch(:finalizeUrl)
       post url, params: { confirmed: true }
       expect(response).to redirect_to(admin_imports_countries_path)
       expect(item.reload).to be_status_failed
+    end
+
+    it "rejects malformed confirmations without querying the queue" do
+      allow(SolidQueue::Job).to receive(:joins).and_call_original
+      post path, params: { confirmed: "not-a-boolean" }
+      expect(response).to have_http_status(:bad_request)
+      expect(SolidQueue::Job).not_to have_received(:joins)
+      expect(item.reload).to be_status_queued
+    end
+
+    it "reports an unavailable queue without closing the import" do
+      allow(SolidQueue::Job).to receive(:joins).and_raise(ActiveRecord::ConnectionNotEstablished)
+      post path, params: { confirmed: true }
+      expect(flash[:alert]).to eq(I18n.t("admin.imports.finalization.queue_unavailable"))
+      expect(run.reload).to be_status_queued
     end
 
     it "reports an active worker and leaves the run untouched" do

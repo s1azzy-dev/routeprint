@@ -3,9 +3,9 @@
 ## 2026-12-20
 
 - Added confirmed manual finalization for stalled airport and country imports.
-  The default delay is two hours. Active workers prevent closure, completed
-  work is preserved and admin actions are logged. Drain older workers before
-  rollout as described in [Import workers](docs/DEVELOPMENT.md#import-workers).
+  The default delay is two hours. Solid Queue claims prevent closure,
+  completed work is preserved and admin actions are logged. See
+  [Import workers](docs/DEVELOPMENT.md#import-workers).
 - Queued password recovery, moved tokens to URL fragments, serialized reset
   consumption and limited authentication writes. Request a new reset link
   after upgrade. Production requires a running worker and configured mail.

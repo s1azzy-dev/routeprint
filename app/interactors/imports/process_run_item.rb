@@ -20,15 +20,6 @@ module Imports
 
     def call
       item_id = input.fetch(:run_item_id)
-      run_id = Imports::RunItem.where(id: item_id).pick(:run_id)
-      return fail_with(code: :run_item_not_found) unless run_id
-
-      RunLock.with_worker(run_id) { process_claimed_item(item_id) }
-    end
-
-    private
-
-    def process_claimed_item(item_id)
       claimed = yield claim_run_item.call(input: { run_item_id: item_id })
       item = claimed.fetch(:item)
       return Success(item:, skipped: true) if claimed.fetch(:skipped)
@@ -43,6 +34,8 @@ module Imports
       yield finalize_run.call(input: { run_id: item.run_id })
       Success(item:, skipped: false)
     end
+
+    private
 
     def process(item)
       processor.call(input: { run: item.run, item: })

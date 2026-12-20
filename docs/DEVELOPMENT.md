@@ -499,12 +499,13 @@ abandoned airport or country import, open its admin history and choose
 **Finalize**. Check the run ID and source before confirming. The button
 appears after `IMPORT_FINALIZE_AFTER_MINUTES` (default 120), measured from
 creation while queued and from start while running. The server checks the
-deadline and worker lock on submission. If a worker is active, wait for
-it to finish. Otherwise unfinished items fail as abandoned and completed
-work stays intact. Start a new import from the same page if needed.
+deadline and checks Solid Queue claims on submission. If a job is still
+claimed, wait for the worker to finish or for Solid Queue to clean up
+the failed process. A live but stuck process may retain its claim indefinitely.
+An unavailable queue also blocks closure. Otherwise unfinished items fail
+as abandoned and completed work stays intact. Start a new import from the
+same page if needed.
 
-Use direct or session-pooled PostgreSQL connections for workers. Drain
-workers running the old version before deploying the finalization action.
 The application logs `admin_import_finalization` with the administrator,
 run, source, outcome and timestamp.
 
