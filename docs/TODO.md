@@ -48,6 +48,10 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 
 ### Reference imports seen in development on 2026-12-14
 
+- Move `XP_NAMES` from `Imports::Countries::ApplyCatalog` to
+  `config/imports/country_name_overrides.yml`. Match both the territory code
+  (`XP`) and OurAirports ID (`593722`). Use a local name only when CLDR lacks
+  that locale and retain Routeprint attribution for each fallback.
 - Rehearse all three full imports in an isolated environment. Verify the
   [official mirror](https://github.com/davidmegginson/ourairports-data),
   CLDR and Wikidata availability. Check invalid designators (Q100268337),
