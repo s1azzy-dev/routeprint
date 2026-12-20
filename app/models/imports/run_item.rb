@@ -16,5 +16,9 @@ module Imports
     validates :attempts_count, numericality: { greater_than_or_equal_to: 0 }
 
     scope :active, -> { where(status: %w[queued running]) }
+    scope :stale, -> {
+      cutoff = ApplicationConfig.config.imports.item_ttl_minutes.minutes.ago
+      status_queued.where(created_at: ..cutoff).or(status_running.where(started_at: ..cutoff))
+    }
   end
 end

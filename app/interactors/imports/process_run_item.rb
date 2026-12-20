@@ -1,5 +1,5 @@
 module Imports
-  # Orchestrates claim, source processing, item completion/failure, and run finalization.
+  # Orchestrates claim, source processing and item completion/failure.
   #
   # @example
   #   Imports::ProcessRunItem.call(input: { run_item_id: item.id })
@@ -10,7 +10,6 @@ module Imports
     option :processor, default: -> { Imports::SourceProcessor }
     option :complete_run_item, default: -> { Imports::CompleteRunItem }
     option :fail_run_item, default: -> { Imports::FailRunItem }
-    option :finalize_run, default: -> { Imports::FinalizeRun }
 
     class ValidationContract < ApplicationContract
       params do
@@ -19,7 +18,8 @@ module Imports
     end
 
     def call
-      claimed = yield claim_run_item.call(input:)
+      item_id = input.fetch(:run_item_id)
+      claimed = yield claim_run_item.call(input: { run_item_id: item_id })
       item = claimed.fetch(:item)
       return Success(item:, skipped: true) if claimed.fetch(:skipped)
 
@@ -30,7 +30,6 @@ module Imports
         yield fail_run_item.call(input: { item:, error: processor_result.failure })
       end
 
-      yield finalize_run.call(input: { run_id: item.run_id })
       Success(item:, skipped: false)
     end
 

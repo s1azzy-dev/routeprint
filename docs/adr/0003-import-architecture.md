@@ -74,9 +74,13 @@ durable. Parent finalization occurs after all items are terminal. A failed or
 partially failed run remains immutable. The normal recovery path is to inspect
 the raw stage, fix the code or source file, and start a new full run. The
 optional `RetryRun` compatibility use case can still create a successor for
-failed scope without mutating the predecessor. The internal recovery
-interactor assumes workers have stopped. [Admin recovery](../TODO.md#admin-recovery-for-stalled-imports)
-and periodic cleanup remain deferred.
+failed scope without mutating the predecessor. Two independent recurring tasks own completion.
+The minute task aggregates only terminal items under the parent lock.
+The five-minute task locks each expired item, rechecks its deadline and
+checks the Solid Queue claim using the per-item concurrency key. Only an
+unclaimed expired item can fail as abandoned. Later deliveries recheck
+status under the same item lock. Workers must stop processing if they lose
+ownership. Solid Queue owns process cleanup.
 
 Each item follows an ordered fail-fast pipeline: complete artifact acquisition,
 complete parsing, raw source-record persistence, then normalization/matching/
@@ -108,9 +112,7 @@ airport, including a closed historical airport.
 
 ### Deferred boundaries
 
-The future admin action must authorize administrators, but admin routes, UI,
-Inertia props, and issue-resolution UX are outside this decision's current
-implementation slice. User-owned uploads, App in the Air, travel-segment
+Admin actions require administrator authorization. Issue resolution remains deferred. User-owned uploads, App in the Air, travel-segment
 imports, country/region domain models, and any credentialed source need
 separate OpenSpec changes.
 

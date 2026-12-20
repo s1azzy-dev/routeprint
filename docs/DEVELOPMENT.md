@@ -494,10 +494,21 @@ the same queue database and shared storage as web. Restart both processes
 after changing queue configuration. A queue rejection fails the undispatched
 items. Already accepted work can still finish.
 
-If queued jobs are waiting, restore the worker and let it drain. A worker
-interrupted after claiming an item can leave the source blocked. Recovery
-logic is internal and assumes workers have stopped. There is no recovery
-command or admin action. See the [P1 follow-up](TODO.md#admin-recovery-for-stalled-imports).
+Keep the Solid Queue scheduler enabled. In development and production
+`Imports::FinalizeRunsJob` runs every minute. It aggregates only active runs
+whose items have all succeeded or failed. A source stays reserved until this
+step completes, including after a dispatch failure.
+
+Every five minutes `Imports::FailStaleRunItemsJob` checks unfinished items.
+`IMPORT_ITEM_TTL_MINUTES` defaults to 120 minutes from creation for queued
+items and from start for running items. An expired item without a Solid Queue
+claim fails as `abandoned`, even if still waiting in a queue backlog. Late
+deliveries skip it. The next aggregation handles the parent.
+
+If imports stall, check the scheduler, queue backlog and worker health.
+An unavailable queue fails the check and the next scheduled pass retries.
+A live but stuck worker can retain its claim indefinitely. Restore workers
+and allow Solid Queue to clean up dead processes before starting a fresh run.
 
 ### Focused Agent Commands
 

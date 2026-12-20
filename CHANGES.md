@@ -2,6 +2,9 @@
 
 ## 2026-12-20
 
+- Scheduled import aggregation every minute and stale item checks every
+  five minutes. Unclaimed items expire after two hours by default. See
+  [Import workers](docs/DEVELOPMENT.md#import-workers).
 - Queued password recovery, moved tokens to URL fragments, serialized reset
   consumption and limited authentication writes. Request a new reset link
   after upgrade. Production requires a running worker and configured mail.
@@ -22,7 +25,7 @@
 - Kept airport country links consistent with edited codes.
 - Enabled Solid Queue in development and production, serialized item claims,
   and handled dispatch failures. The recovery interactor remains internal.
-  The [admin recovery action](docs/TODO.md#admin-recovery-for-stalled-imports) is planned.
+  Admin access was deferred to audit item 03a.
 - Updated 13 gems including Kamal 2.13.0, net-ssh 8.3.0, Pagy 43.8.10,
   and Thruster 0.1.29. The new net-ssh release now pulls in openssl 4.1.0.
 - Updated Inertia React and Vite integrations to 3.12.0, MapLibre GL to

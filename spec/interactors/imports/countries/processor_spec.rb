@@ -41,6 +41,7 @@ RSpec.describe Imports::Countries::Processor, type: :interactor do
 
     expect(Imports::ProcessRunItem.call(input: { run_item_id: item.id })).to be_success
     expect(item.reload.stats).to include("processed_count" => 3)
+    Imports::FinalizeRunsJob.perform_now
     expect(run.reload.stats).to include("processed_count" => 3)
   end
 
