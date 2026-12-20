@@ -12,7 +12,6 @@ module Imports
         option :input
         option :parser, default: -> { Imports::OurAirports::Airports::Parser }
         option :normalizer, default: -> { Imports::OurAirports::Airports::Normalizer }
-        option :eligibility, default: -> { Imports::OurAirports::Airports::Eligibility }
         option :persist_source_record, default: -> { Imports::PersistSourceRecord }
         option :apply_record, default: -> { Imports::OurAirports::Airports::ApplyRecord }
         option :reconcile_missing_upstream, default: -> { Imports::ReconcileMissingUpstream }
@@ -58,6 +57,7 @@ module Imports
         end
 
         def persist_raw_records(run:, rows:)
+          seen = Set.new
           persisted = []
           failure = nil
 
@@ -68,6 +68,11 @@ module Imports
               external_uid = raw_payload["id"].to_s.strip.presence
               unless external_uid
                 failure = { code: :missing_external_uid, errors: { id: [ "is required" ], row_number: [ row_number ] } }
+                raise ActiveRecord::Rollback
+              end
+
+              unless seen.add?(external_uid)
+                failure = { code: :duplicate_external_uid, errors: { row_number: [ row_number ] } }
                 raise ActiveRecord::Rollback
               end
 
@@ -98,13 +103,20 @@ module Imports
         end
 
         def apply_records(run:, source_records:)
+          linked_ids = run.source.source_records.joins(:airport_source_link).pluck(:id).to_set
           processed_count = 0
+          excluded_count = 0
           failure = nil
 
           ApplicationRecord.transaction do
             source_records.each do |entry|
               source_record = entry.fetch(:source_record)
               row_number = entry.fetch(:row_number)
+              if Eligibility.excluded?(source_record.raw_payload["type"], linked: linked_ids.include?(source_record.id))
+                excluded_count += 1
+                next
+              end
+
               normalized_result = normalizer.call(source_record.raw_payload)
               unless normalized_result.success?
                 failure = with_row_number(normalized_result.failure, row_number)
@@ -130,12 +142,6 @@ module Imports
               end
 
               source_record = persist_result.value!.fetch(:source_record)
-              eligibility_result = eligibility.call(normalized.fetch(:normalized_payload))
-              unless eligibility_result.success?
-                failure = with_row_number(eligibility_result.failure, row_number)
-                raise ActiveRecord::Rollback
-              end
-
               apply_result = apply_record.call(input: { source_record: })
               unless apply_result.success?
                 failure = with_row_number(apply_result.failure, row_number)
@@ -143,6 +149,11 @@ module Imports
               end
 
               processed_count += 1
+            end
+
+            if processed_count.zero?
+              failure = { code: :incomplete_snapshot, errors: {} }
+              raise ActiveRecord::Rollback
             end
 
             reconciliation = reconcile_missing_upstream.call(input: { run: }) if run.mode_full?
@@ -155,6 +166,7 @@ module Imports
           return Failure(failure) if failure
 
           Success(
+            "excluded_count" => excluded_count,
             "processed_count" => processed_count,
             "succeeded_count" => processed_count,
             "issue_count" => 0

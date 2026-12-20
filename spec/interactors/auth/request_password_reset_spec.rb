@@ -1,7 +1,9 @@
 require "rails_helper"
 
 RSpec.describe Auth::RequestPasswordReset, type: :interactor do
-  subject(:result) { described_class.call(input:) }
+  include ActiveJob::TestHelper
+
+  subject(:result) { perform_enqueued_jobs { described_class.call(input:) } }
 
   let(:input) { { email: } }
   let(:email) { " USER@example.com " }
@@ -20,6 +22,16 @@ RSpec.describe Auth::RequestPasswordReset, type: :interactor do
     expect { result }.to change(ActionMailer::Base.deliveries, :count).by(1)
 
     expect(ActionMailer::Base.deliveries.last.to).to eq([ user_identity.user.primary_email ])
+  end
+
+  it "keeps reset links out of mail delivery logs" do
+    log = StringIO.new
+    logger = ActiveSupport::TaggedLogging.new(ActiveSupport::Logger.new(log))
+    Rails.logger.broadcast_to(logger)
+    expect(result).to be_success
+    expect(log.string.include?("/password-reset/edit#")).to be(false)
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
   end
 
   context "when the account does not exist" do

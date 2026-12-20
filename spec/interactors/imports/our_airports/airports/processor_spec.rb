@@ -40,6 +40,35 @@ RSpec.describe Imports::OurAirports::Airports::Processor, type: :interactor do
   let(:parser) { parser_for(rows) }
   let(:normalizer) { normalizer_for(normalized_payload) }
 
+  it "counts unsupported facilities and unlinked closed rows without creating historical airports" do
+    raw = { "id" => "1", "name" => "Example", "type" => "small_airport", "iso_country" => "GB", "latitude_deg" => "51", "longitude_deg" => "0" }
+    rows = [ raw, { "id" => "6523", "type" => "heliport" }, raw.merge("id" => "6541", "type" => "closed") ]
+    parsed = rows.map.with_index { |payload, i| { row_number: i + 2, raw_payload: payload } }
+    result = described_class.call(input: { run:, item: }, parser: parser_for(parsed))
+    expect(result.value![:stats]).to include("excluded_count" => 2, "processed_count" => 1)
+    expect(Airport.count).to eq(1)
+  end
+
+  it "updates an already linked closed airport and retains the source identity" do
+    existing = create(:imports_source_record, source: run.source, external_uid: "6541")
+    airport = create(:airport)
+    create(:imports_airport_source_link, source_record: existing, airport:)
+    raw = { "id" => "6541", "name" => "Historic", "type" => "closed", "iso_country" => "GB", "latitude_deg" => "51",
+            "longitude_deg" => "0", "time_zone" => "Europe/London" }
+    parsed = [ { row_number: 2, raw_payload: raw } ]
+    expect(described_class.call(input: { run:, item: }, parser: parser_for(parsed))).to be_success
+    expect(airport.reload.operational_status).to eq("closed")
+    expect(airport.place).to have_attributes(time_zone: "Europe/London", time_zone_source: "ourairports")
+    expect(Airport.count).to eq(1)
+  end
+
+  it "rejects duplicate provider IDs before applying or reconciling" do
+    parsed = [ rows.first, rows.first.merge(row_number: 3) ]
+    result = described_class.call(input: { run:, item: }, parser: parser_for(parsed))
+    expect(result.failure).to include(code: :duplicate_external_uid, errors: { row_number: [ 3 ] })
+    expect(run.source_records.reload).to be_empty
+  end
+
   it "stops on a dirty row after persisting the complete raw stage" do
     result = described_class.call(input: { run:, item: }, parser:, normalizer:)
 

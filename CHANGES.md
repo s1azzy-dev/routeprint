@@ -1,5 +1,17 @@
 # Changes
 
+## 2026-12-20
+
+- Queued password recovery, moved tokens to URL fragments, serialized reset
+  consumption and limited authentication writes. Request a new reset link
+  after upgrade. Production requires a running worker and configured mail.
+- Bounded provider downloads, sanitized item failures, added repeatable source
+  setup and protected catalog refreshes. Count excluded facilities separately,
+  preserve linked closed airports and attribute local XP translations.
+- Enforced production HTTPS, host checks, CSP and loopback development ports.
+  Removed unused runtime dependencies and introduced a separate 95% aggregate
+  critical Ruby coverage check. See the [audit](docs/AUDIT_2026-12-19.md).
+
 ## 2026-12-19
 
 - Removed the unused Codex evaluation suite, runners, graders and skill

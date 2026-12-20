@@ -39,7 +39,7 @@ WHERE {
 
   OPTIONAL {
     ?airline rdfs:label ?name.
-    FILTER(LANG(?name) = "en")
+    FILTER(LANG(?name) IN ("en", "mul"))
   }
 
   {

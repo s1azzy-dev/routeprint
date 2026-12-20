@@ -1,6 +1,17 @@
 require "rails_helper"
 
 RSpec.describe Imports::ReconcileMissingUpstream, type: :interactor do
+  it "rejects a smaller full snapshot before marking anything missing" do
+    source = create(:imports_source)
+    create(:imports_run, source:, status: "succeeded", mode: "full", stats: { "processed_count" => 2 })
+    run = create(:imports_run, source:, mode: "full", status: "running")
+    create(:imports_source_record, source:, last_import_run: run, status: "applied")
+    absent = create(:imports_source_record, source:, status: "applied")
+
+    expect(described_class.call(input: { run: }).failure[:code]).to eq(:incomplete_snapshot)
+    expect(absent.reload).to be_status_applied
+  end
+
   it "marks absent source records without deleting canonical airports" do
     source = create(:imports_source)
     run = create(:imports_run, source:, mode: "full", status: "running")

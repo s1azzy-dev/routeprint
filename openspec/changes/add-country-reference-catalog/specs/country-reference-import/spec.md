@@ -25,7 +25,7 @@ transactional and idempotent.
   updated without duplicates
 
 #### Scenario: Reject an incomplete package
-- **WHEN** a required CLDR name is missing or any package artifact is invalid
+- **WHEN** a required CLDR name is missing (except locally attributed XP names for OurAirports 593722) or any package artifact is invalid
 - **THEN** the refresh records a diagnostic and leaves the existing canonical
   country catalog unchanged
 

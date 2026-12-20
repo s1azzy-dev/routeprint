@@ -9,6 +9,6 @@ RSpec.describe AuthMailer, type: :mailer do
   it "sends password reset instructions to the account primary email" do
     expect(mail.to).to eq([ user_identity.user.primary_email ])
     expect(mail.subject).to eq(I18n.t("auth.password_resets.mailer.subject"))
-    expect(mail.body.encoded).to include(edit_password_reset_token_url(token))
+    expect(mail.text_part.body.decoded).to include(edit_password_reset_url(anchor: token))
   end
 end

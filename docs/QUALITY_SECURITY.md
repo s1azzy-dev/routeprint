@@ -27,9 +27,12 @@ Authentication and sessions:
   access tokens, refresh tokens, secrets, credentials, Gmail/Outlook/calendar
   import state, and sync metadata belong to a future connected-account model,
   not to `user_identities` or its `metadata`.
-- Mandatory email verification, OAuth login/account linking, connected
-  accounts, and authentication rate limiting remain deferred controls until
-  implemented through their own OpenSpec changes.
+- Sign-in, registration and both reset writes allow ten requests per action
+  and IP per three minutes in each web process. Shared edge limits remain
+  required before public launch. The worker creates the reset token and sends
+  it in the URL fragment. Disable mail body logging.
+- Mandatory email verification, OAuth login/account linking and connected
+  accounts remain deferred.
 
 Authorization:
 
@@ -122,7 +125,10 @@ Required spec layers:
 Coverage targets:
 
 - SimpleCov enforces global Ruby line coverage of `>= 90%`.
-- Critical domain flows target `>= 95%`. CI does not enforce a separate threshold.
+- CI, `make ruby-test` and `make test` enforce at least 95% aggregate line
+  coverage across controllers, interactors, policies, queries, jobs, models
+  and services through `bin/check-critical-coverage`. Individual flow tests
+  remain necessary because aggregate coverage cannot prove authorization.
 
 Critical flows:
 

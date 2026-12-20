@@ -176,3 +176,6 @@ jobs:
 
       - name: Run RSpec
         run: bundle exec rspec
+
+      - name: Check critical Ruby line coverage
+        run: ruby bin/check-critical-coverage

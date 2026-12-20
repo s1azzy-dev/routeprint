@@ -18,6 +18,16 @@ RSpec.describe Imports::OurAirports::Airports::Normalizer do
     }
   end
 
+  it "does not invent an ICAO or time zone for 00AA" do
+    raw = row.merge("id" => "323361", "icao_code" => nil, "gps_code" => "00AA", "ident" => "00AA")
+    expect(described_class.call(raw).value![:normalized_payload]).to include("icao_code" => nil, "time_zone" => nil, "time_zone_source" => nil)
+  end
+
+  it "recognizes the upstream closed spelling for 00IS" do
+    raw = row.merge("id" => "6541", "ident" => "00IS", "type" => "closed")
+    expect(described_class.call(raw).value![:normalized_payload]).to include("operational_status" => "closed")
+  end
+
   it "uses the provider row id as identity and normalizes catalog fields" do
     result = described_class.call(row)
 

@@ -42,7 +42,9 @@ module Imports
         private_class_method :qid_for
 
         def self.record_for(qid, bindings)
-          names = bindings.filter_map { |binding| binding.dig("name", "value").to_s.squish.presence }.uniq.sort
+          english, multilingual = bindings.partition { |binding| binding.dig("name", "xml:lang") != "mul" }
+          labels = english.any? { |binding| binding.dig("name", "value").present? } ? english : multilingual
+          names = labels.filter_map { |binding| binding.dig("name", "value").to_s.squish.presence }.uniq.sort
 
           {
             raw_payload: {

@@ -14,8 +14,8 @@ module Flights
       end
     end
 
-    def self.digest(attributes)
-      Digest::SHA256.hexdigest(normalize(attributes).to_json)
+    def self.digest(normalized_values)
+      Digest::SHA256.hexdigest(normalized_values.to_json)
     end
   end
 end

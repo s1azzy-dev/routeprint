@@ -48,42 +48,27 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 
 ### Reference imports seen in development on 2026-12-14
 
-The local database used a one-off bootstrap. Reproduce the following cases
-with small public fixtures before changing the importers. Preserve the last
-working catalog on failure under [ADR 0003](adr/0003-import-architecture.md).
-
-- Check source setup on both upgraded and fresh databases. The local database
-  had separate country sources but lacked `country_catalog` despite having
-  no pending migrations. Repeated setup must preserve existing source links.
-- Test downloads against the [official OurAirports repository](https://github.com/davidmegginson/ourairports-data).
-  Two requests to the old country URL timed out. The current downloaders
-  restrict hosts and reject redirects. Verify the exact repository and file.
-- Round-trip non-ASCII CSV through Active Storage, parsing and checksums.
-  The country run raised `JSON::GeneratorError` on binary strings. Cover
-  valid UTF-8 and invalid bytes in both country and airport parsers.
-- Decide how to handle OurAirports territory `XP` (ID 593722). CLDR 49.0.0
-  lacks both English and Russian names. Keep any local translations traceable.
-- Test airport eligibility before applying a full file. Row 6523 (`00A`)
-  is a heliport and stops normalization. Row 6541 (`00IS`) uses `closed`
-  where the adapter expects `closed_airport`. Determine which closed records
-  qualify for historical flights. Row 323361 (`00AA`) exposes an alphanumeric
-  GPS/ident fallback that fails the four-letter ICAO model validation.
-- Define airport time zone coverage and provenance. The source CSV had no
-  `time_zone` column. Preserve unresolved times when a match is uncertain.
-- Replay the Wikidata cases. `Q100268337` supplied the invalid ICAO value
-  `KG` and stopped the run. `Q740844` (S7 Airlines) had a multilingual
-  label (`mul`) but no English label in the query response. Test language
-  fallback, distinct QIDs sharing a name and conflicting designators.
-- Evaluate a versioned, validated catalog snapshot for offline setup. Verify
-  checksums, attribution, repeatable loading, stable IDs and flight links
-  across refreshes. Decide how to report exclusions before changing the
-  current fail-fast policy. A partial input must never drive full reconciliation.
+- Move `XP_NAMES` from `Imports::Countries::ApplyCatalog` to
+  `config/imports/country_name_overrides.yml`. Match both the territory code
+  (`XP`) and OurAirports ID (`593722`). Use a local name only when CLDR lacks
+  that locale and retain Routeprint attribution for each fallback.
+- Rehearse all three full imports in an isolated environment. Verify the
+  [official mirror](https://github.com/davidmegginson/ourairports-data),
+  CLDR and Wikidata availability. Check invalid designators (Q100268337),
+  ambiguous names and code conflicts with reviewed source evidence. Keep
+  fail-fast handling of ambiguous matches and malformed evidence.
+- Evaluate a versioned offline snapshot with checksums, attribution, stable
+  provider IDs, complete membership and repeatable loading. A smaller
+  successor is rejected, but equal counts alone cannot prove completeness.
+  Verify existing flight links survive refresh before accepting a snapshot.
+- Evaluate time zone coverage with traceable provenance. Preserve unknown
+  values when a safe match cannot be established.
 
 ## P2: Launch Readiness
 
 5. Add landing/onboarding flow.
 6. Add privacy/export/delete-account copy and behavior.
-7. Add authentication abuse protection/rate limiting for public auth endpoints.
+7. Enforce shared abuse limits across web processes and verify trusted proxy addresses before public launch.
 8. Add mandatory email verification before public launch, email import, or
    OAuth account linking.
 

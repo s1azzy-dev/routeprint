@@ -54,3 +54,13 @@
 # Local-only inspection tools and agent policy.
 /ops/dbhub
 /.codex
+
+# Local documentation and test suites.
+/docs
+/spec
+/test
+/app/frontend/test
+/coverage
+/openspec
+/.agents
+/*.md

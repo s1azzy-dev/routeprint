@@ -27,16 +27,16 @@ They establish a baseline only. Repeat the checks on the target architecture.
   `SOLID_QUEUE_IN_PUMA=false`. Verify the queue database, scheduler, job
   concurrency and connection pools. Stop the worker, enqueue a test import,
   restart web and worker, then verify the job completes once.
-- [ ] Review [database.yml](../config/database.yml) and [cable.yml](../config/cable.yml).
-  Resolve the unused cache/cable database entries and Redis setting. Prove
-  a clean boot with only the services that production actually uses.
-- [ ] Set `APP_HOST` to the domain and `APP_PROTOCOL=https`. Configure allowed
+- [x] Booted the local production image with only primary and queue databases
+  on disposable PostGIS. Verified Solid Queue and a fixture job after restart.
+- [ ] Set `APP_HOST` to the domain. Production uses HTTPS. Configure allowed
   hosts, proxy TLS handling, HTTPS redirects and secure cookies. Keep CSRF
   protection enabled. Verify the internal health probe still receives 200.
 - [ ] Define how the owner signs up and obtains admin access privately.
   Restrict the entire site to the owner before exposing the domain, including
   registration GET and POST, sign-in, password reset and admin routes.
-- [ ] Configure SMTP and replace the placeholder mail sender. Test a real
+- [ ] Set `MAIL_FROM`, `SMTP_ADDRESS`, `SMTP_PORT` (default 587) and the
+  SMTP credentials `SMTP_USERNAME` and `SMTP_PASSWORD` for STARTTLS. Test a real
   HTTPS reset link and single use. If mail is deferred for private use,
   disable the unavailable flow and test a documented owner recovery procedure.
 - [ ] Check Rails, Thruster, proxy, worker and CI logs with synthetic requests.
@@ -102,8 +102,9 @@ They establish a baseline only. Repeat the checks on the target architecture.
   and a regular member cannot use admin tools.
 - [ ] Verify a fresh schema load registers enabled import sources for
   `country_catalog`, `ourairports_airports` and `wikidata_airlines`.
-  The source rows appear in migrations but are absent from the SQL schema
-  dump. Provide a repeatable bootstrap that does not duplicate records.
+  Fresh primary databases run seeds during preparation. For an existing
+  installation run `bin/rails db:seed` in the release container. Existing
+  source IDs and operator settings are preserved.
 - [ ] Import countries, airports and airlines. Verify source connectivity,
   completed runs, nonempty results and airport/airline searches. Document
   how to start the Wikidata import while its admin UI is pending.

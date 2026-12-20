@@ -40,17 +40,22 @@ RSpec.describe Imports::ProcessRunItem, type: :interactor do
     end
   end
 
+  it "keeps numeric positions without provider values" do
+    failure = Dry::Monads::Failure(code: :parse_error, errors: { row_number: [ 12 ], page_number: [ "private" ], message: [ "private" ] })
+    allow(processor).to receive(:call).and_return(failure)
+    expect(result).to be_success
+    expect(JSON.parse(item.reload.error_message)).to eq("row_number" => [ 12 ])
+  end
+
   context "when the processor raises" do
     before { allow(processor).to receive(:call).and_raise(StandardError, "provider failure") }
 
     it "marks the item failed and finalizes the parent run" do
+      allow(Rails.logger).to receive(:error)
       expect(result).to be_success
+      expect(Rails.logger).not_to have_received(:error).with(/provider failure/)
       expect(item.reload).to have_attributes(status: "failed", error_code: "processor_error")
-      expect(JSON.parse(item.error_message)).to include(
-        "exception_class" => [ "StandardError" ],
-        "exception_message" => [ "provider failure" ]
-      )
-      expect(JSON.parse(item.error_message).fetch("backtrace")).to be_an(Array)
+      expect(JSON.parse(item.error_message)).to eq("exception_class" => [ "StandardError" ])
       expect(run.reload.status).to eq("failed")
     end
   end

@@ -198,7 +198,7 @@ RSpec.describe "Admin airport imports", type: :request do
       initiated_by: user,
       mode: "full",
       status: "queued",
-      params: include("source_url" => "https://ourairports.com/data/airports.csv", "parser_version" => "1")
+      params: include("source_url" => ApplicationConfig.config.imports.ourairports.source_url, "parser_version" => "1")
     )
     expect(flash[:notice]).to be_present
   end

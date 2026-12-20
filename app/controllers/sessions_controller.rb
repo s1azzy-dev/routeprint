@@ -1,4 +1,5 @@
 class SessionsController < ApplicationController
+  limit_credential_requests
   before_action :redirect_authenticated_user, only: %i[new create]
   before_action :require_authentication, only: :destroy
 
@@ -52,9 +53,5 @@ class SessionsController < ApplicationController
         email: params.dig(:session, :email)&.strip&.downcase
       }
     }
-  end
-
-  def redirect_authenticated_user
-    redirect_to dashboard_path if authenticated?
   end
 end

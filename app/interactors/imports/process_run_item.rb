@@ -39,19 +39,8 @@ module Imports
     def process(item)
       processor.call(input: { run: item.run, item: })
     rescue StandardError => error
-      Rails.logger.error(
-        "Imports::ProcessRunItem processor_error " \
-        "run_item_id=#{item.id} " \
-        "#{error.full_message(highlight: false, order: :top)}"
-      )
-      Failure(
-        code: :processor_error,
-        errors: {
-          exception_class: [ error.class.name ],
-          exception_message: [ error.message.to_s ],
-          backtrace: Array(error.backtrace)
-        }
-      )
+      Rails.logger.error("Imports::ProcessRunItem processor_error run_item_id=#{item.id} class=#{error.class.name}")
+      Failure(code: :processor_error, errors: { exception_class: [ error.class.name ] })
     end
   end
 end

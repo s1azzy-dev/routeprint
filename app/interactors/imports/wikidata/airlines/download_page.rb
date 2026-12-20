@@ -40,8 +40,7 @@ module Imports
           after_qid = yield validate_cursor
           query_template = yield validated_query_template
           query = render_query(query_template:, after_qid:, page_size: input.fetch(:page_size))
-          response = yield download(uri:, query:)
-          body = yield validate_response(response)
+          body = yield download(uri:, query:)
 
           capture(body:, endpoint_url: uri.to_s, after_qid:)
         end
@@ -55,7 +54,7 @@ module Imports
         end
 
         def validate_endpoint(uri)
-          return Success(uri) if uri.is_a?(URI::HTTPS) && uri.host.to_s.downcase == ALLOWED_HOST && uri.path == "/sparql"
+          return Success(uri) if uri.to_s == "https://#{ALLOWED_HOST}/sparql"
 
           fail_with(code: :invalid_source_url, errors: { endpoint_url: [ "must be the HTTPS Wikidata Query Service endpoint" ] })
         end
@@ -94,19 +93,7 @@ module Imports
           request["User-Agent"] = "Routeprint airline reference import"
           request.set_form_data(query:)
 
-          response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 10, read_timeout: 120) do |http|
-            http.request(request)
-          end
-          Success(response)
-        rescue Net::OpenTimeout, Net::ReadTimeout, SocketError => error
-          fail_with(code: :source_download_failed, errors: { message: [ error.class.name ] })
-        end
-
-        def validate_response(response)
-          return fail_with(code: :source_download_failed, errors: { status: [ response.code ] }) unless response.is_a?(Net::HTTPSuccess)
-          return fail_with(code: :source_artifact_too_large, errors: { byte_size: [ "exceeds limit" ] }) if response.body.bytesize > MAX_BYTES
-
-          Success(response.body)
+          Imports::BoundedDownload.call(uri:, request:, limit: MAX_BYTES)
         end
 
         def capture(body:, endpoint_url:, after_qid:)

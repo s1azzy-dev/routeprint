@@ -3,28 +3,20 @@ module Imports
     module Airports
       # Checks whether a normalized OurAirports facility belongs in the catalog.
       class Eligibility
-        # Checks a normalized facility payload.
-        #
-        # @param normalized [Hash] normalized airport payload
-        # @return [Dry::Monads::Result] eligible payload or an exclusion failure
+        FIXED_WING_TYPES = %w[large_airport medium_airport small_airport closed_airport].freeze
+
+        # A closed row alone does not establish historical fixed-wing use.
+        def self.excluded?(type, linked:)
+          type = type.to_s.strip
+          %w[heliport balloonport seaplane_base].include?(type) || (!linked && %w[closed closed_airport].include?(type))
+        end
+
+        # @return [Dry::Monads::Result] normalized facility or an exclusion failure
         def self.call(normalized)
-          new(normalized).call
-        end
+          type = normalized.fetch("airport_type")
+          return Dry::Monads::Failure(code: :excluded_facility, errors: { airport_type: [ type ] }) unless FIXED_WING_TYPES.include?(type)
 
-        # Builds an eligibility checker for a normalized payload.
-        #
-        # @param normalized [Hash] normalized airport payload
-        def initialize(normalized)
-          @normalized = normalized
-        end
-
-        # Returns success for facilities in the fixed-wing catalog scope.
-        #
-        # @return [Dry::Monads::Result] eligibility result
-        def call
-          return Dry::Monads::Failure(code: :excluded_facility, errors: { airport_type: [ @normalized.fetch("airport_type") ] }) unless @normalized.fetch("airport_type").in?(Normalizer::FIXED_WING_TYPES)
-
-          Dry::Monads::Success(@normalized)
+          Dry::Monads::Success(normalized)
         end
       end
     end

@@ -19,10 +19,13 @@ RSpec.describe "Home" do
 
   it "shows only the basemap for a member without flights" do
     create(:travel_segment)
+    country = create(:country)
+    create(:country_name, country:, locale: "ru", name: "Исландия")
     authenticate_member(create(:user, locale: "ru"))
 
     get root_path
 
+    expect(inertia.props.dig(:flightForm, :airlinePicker, :countries)).to include({ id: country.id, name: "Исландия" })
     expect(inertia.props.dig(:flightForm, :values, :creation_request_key)).to be_present
     expect(inertia.props.dig(:flightForm, :copy, :new_title)).to eq("Добавить перелёт")
     expect(inertia.props[:flightRoutes]).to eq([])

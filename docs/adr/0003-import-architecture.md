@@ -47,9 +47,10 @@ artifacts are retained privately through the existing Active Storage boundary.
 `ImportSourceRecord` persists the stable upstream identity as source, record
 kind, and external UID, together with raw and normalized payloads, a checksum,
 and seen/change metadata. Changed content produces an `ImportRecordSnapshot`.
-Run-item error fields persist structured failure diagnostics. The existing
-`import_issues` table is reserved for a future admin diagnostic workflow and is
-not written by the fail-fast processor. JSONB is reserved for
+Run-item error fields retain failure codes, numeric positions and exception
+classes. Airline matching and normalization use import issues for internal
+diagnostics. Raw messages and backtraces must stay out of these fields.
+JSONB is reserved for
 source-specific/import-oriented data rather than canonical searchable fields.
 
 Domain mapping uses explicit link tables. The first is
@@ -87,7 +88,12 @@ failure instead of continuing with later rows.
 
 ### Dirty data and reference catalog policy
 
-Invalid, incomplete, excluded, or ambiguously matched rows fail the item and do
+Known non-fixed-wing facilities and closed rows without an existing airport
+link remain in the raw stage and count as exclusions. An entirely excluded
+file fails. A linked closed row updates its historical airport. For OurAirports
+XP (593722), missing CLDR names use explicitly attributed Routeprint translations.
+
+Invalid, incomplete, or ambiguously matched rows fail the item and do
 not silently write to the canonical catalog. A later row is not processed after
 the first failure. Raw input and detailed diagnostics remain internal and never
 belong in public, map, or ordinary Inertia response surfaces or in logs.

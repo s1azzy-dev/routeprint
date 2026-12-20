@@ -8,6 +8,9 @@ module Imports
     # @param input [Hash] composite country-catalog run identifier
     class ApplyCatalog < ApplicationInteractor
       option :input
+      option :persist_source_record, default: -> { Imports::PersistSourceRecord }
+
+      XP_NAMES = { "en" => "Paracel Islands (disputed)", "ru" => "Парасельские острова (спорная территория)" }.freeze
 
       class ValidationContract < ApplicationContract
         params do
@@ -19,6 +22,7 @@ module Imports
         run = yield find_run
         countries = country_records(run)
         names = country_name_records(run)
+        yield supplement_xp(run, names) if countries.any? { |record| record.external_uid == "593722" && record.normalized_payload["code"] == "XP" }
         yield validate_names(countries:, names:)
         apply(countries:, names:)
       end
@@ -37,19 +41,33 @@ module Imports
       end
 
       def country_name_records(run)
-        run.source_records.where(record_kind: "country_name").order(:id).to_a
+        run.source_records.where(record_kind: "country_name").order(:id).index_by do |record|
+          payload = record.normalized_payload
+          [ payload.fetch("code"), payload.fetch("locale") ]
+        end
+      end
+
+      def supplement_xp(run, names)
+        XP_NAMES.each do |locale, name|
+          next if names.key?([ "XP", locale ])
+
+          payload = { "code" => "XP", "locale" => locale, "name" => name }
+          record = {
+            record_kind: "country_name", external_uid: "#{locale}:XP", normalized_payload: payload,
+            raw_payload: payload.merge("provider" => "routeprint", "membership_id" => "593722")
+          }
+          persisted = yield persist_source_record.call(input: { source: run.source, run:, record: })
+          names[[ "XP", locale ]] = persisted.fetch(:source_record)
+        end
+        Success()
       end
 
       def validate_names(countries:, names:)
         return fail_with(code: :country_catalog_incomplete, errors: { country_codes: [ "no country records" ] }) if countries.empty?
 
-        names_by_code_and_locale = names.index_by do |record|
-          payload = record.normalized_payload.to_h
-          [ payload.fetch("code"), payload.fetch("locale") ]
-        end
         missing = countries.flat_map do |record|
           code = record.normalized_payload.fetch("code")
-          I18n.available_locales.map(&:to_s).filter_map { |locale| code unless names_by_code_and_locale[[ code, locale ]] }
+          I18n.available_locales.map(&:to_s).filter_map { |locale| code unless names[[ code, locale ]] }
         end.uniq
         return Success() if missing.empty?
 
@@ -57,10 +75,6 @@ module Imports
       end
 
       def apply(countries:, names:)
-        names_by_code_and_locale = names.index_by do |record|
-          payload = record.normalized_payload.to_h
-          [ payload.fetch("code"), payload.fetch("locale") ]
-        end
         applied_count = 0
 
         ApplicationRecord.transaction do
@@ -72,7 +86,7 @@ module Imports
             link_country(country_record, country)
 
             I18n.available_locales.map(&:to_s).each do |locale|
-              name_record = names_by_code_and_locale.fetch([ country.code, locale ])
+              name_record = names.fetch([ country.code, locale ])
               country_name = country.country_names.find_or_initialize_by(locale:)
               country_name.name = name_record.normalized_payload.fetch("name")
               country_name.save!

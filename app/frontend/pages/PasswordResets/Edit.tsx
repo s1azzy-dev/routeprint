@@ -1,5 +1,5 @@
 import { useForm } from "@inertiajs/react"
-import type { FormEvent } from "react"
+import { type FormEvent, useEffect, useRef } from "react"
 
 import {
   AuthForm,
@@ -20,6 +20,7 @@ export type PasswordResetEditProps = {
   }
   formError: string | null
   urls: {
+    submit: string
     signIn: string
   }
 }
@@ -29,7 +30,16 @@ export default function Edit({
   formError,
   urls,
 }: PasswordResetEditProps) {
-  const { data, patch, processing, setData } = useForm({
+  const token = useRef(window.location.hash.slice(1))
+  useEffect(() => {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname,
+    )
+  }, [])
+
+  const { data, patch, processing, setData, transform } = useForm({
     password_reset: {
       password: "",
       password_confirmation: "",
@@ -38,7 +48,10 @@ export default function Edit({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    patch(window.location.pathname)
+    transform(({ password_reset }) => ({
+      password_reset: { ...password_reset, token: token.current },
+    }))
+    patch(urls.submit)
   }
 
   return (

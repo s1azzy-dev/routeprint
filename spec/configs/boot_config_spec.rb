@@ -58,8 +58,7 @@ RSpec.describe BootConfig do
       "JOB_CONCURRENCY" => "3",
       "SOLID_QUEUE_IN_PUMA" => "1",
       "PIDFILE" => "tmp/pids/custom.pid",
-      "RAILS_LOG_LEVEL" => "debug",
-      "REDIS_URL" => "redis://redis:6379/4"
+      "RAILS_LOG_LEVEL" => "debug"
     }
   end
 
@@ -73,8 +72,6 @@ RSpec.describe BootConfig do
       "DB_PASSWORD" => "secret",
       "DB_NAME" => "routeprint_current",
       "DB_QUEUE_NAME" => "routeprint_current_queue",
-      "DB_CACHE_NAME" => "routeprint_current_cache",
-      "DB_CABLE_NAME" => "routeprint_current_cable",
       "ROUTEPRINT_DATABASE_PASSWORD" => "production-secret"
     }
   end
@@ -89,8 +86,6 @@ RSpec.describe BootConfig do
       "DB_PASSWORD" => nil,
       "DB_NAME" => nil,
       "DB_QUEUE_NAME" => nil,
-      "DB_CACHE_NAME" => nil,
-      "DB_CABLE_NAME" => nil,
       "ROUTEPRINT_DATABASE_PASSWORD" => nil
     }
   end
@@ -117,7 +112,6 @@ RSpec.describe BootConfig do
       expect(described_class.config.server.solid_queue_in_puma).to be(true)
       expect(described_class.config.jobs.concurrency).to eq(3)
       expect(described_class.config.logging.level).to eq(:debug)
-      expect(described_class.config.redis.url).to eq("redis://redis:6379/4")
     end
   end
 
@@ -132,8 +126,6 @@ RSpec.describe BootConfig do
       expect(described_class.config.database.production_password).to eq("production-secret")
       expect(described_class.config.database.name).to eq("routeprint_current")
       expect(described_class.config.database.queue_name).to eq("routeprint_current_queue")
-      expect(described_class.config.database.cache_name).to eq("routeprint_current_cache")
-      expect(described_class.config.database.cable_name).to eq("routeprint_current_cable")
     end
   end
 
@@ -147,8 +139,6 @@ RSpec.describe BootConfig do
       expect(described_class.config.database.production_password).to be_nil
       expect(described_class.config.database.name).to eq("routeprint_test")
       expect(described_class.config.database.queue_name).to eq("routeprint_test_queue")
-      expect(described_class.config.database.cache_name).to eq("routeprint_production_cache")
-      expect(described_class.config.database.cable_name).to eq("routeprint_production_cable")
     end
   end
 

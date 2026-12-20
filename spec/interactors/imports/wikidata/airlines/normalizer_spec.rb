@@ -7,6 +7,11 @@ RSpec.describe Imports::Wikidata::Airlines::Normalizer do
       .index_by { |record| record.fetch(:raw_payload).fetch("qid") }
   end
 
+  it "rejects the two-letter ICAO evidence for Q100268337" do
+    raw = { qid: "Q100268337", name_candidates: [ "Fixture" ], bindings: [ { rowKind: { value: "icao_designator" }, value: { value: "KG" } } ] }
+    expect(described_class.call(raw).failure[:code]).to eq(:invalid_designator)
+  end
+
   it "uses QID identity and keeps optional current-airline evidence nullable" do
     result = normalize("Q100153989")
 
