@@ -7,13 +7,10 @@ RSpec.describe "Manual flight history", type: :system do
   before do
     create(:airport, place: create(:place, name: "Heathrow"), iata_code: "LHR")
     create(:airport, place: create(:place, name: "Gatwick"), iata_code: "LGW", icao_code: "EGKK")
-    visit sign_in_path
-    fill_in "Email", with: identity.email
-    fill_in "Password", with: identity.password
-    click_button "Sign in"
   end
 
   it "adds a date-only flight, edits it from history and confirms deletion" do
+    sign_in
     submit_flight
     expect(page).to have_text("Flight added successfully")
     expect(page).to have_field("From", with: "")
@@ -30,6 +27,7 @@ RSpec.describe "Manual flight history", type: :system do
   end
 
   it "saves a second matching flight only after deliberate confirmation" do
+    sign_in
     submit_flight
     expect(page).to have_text("Flight added successfully")
     submit_flight
@@ -40,6 +38,14 @@ RSpec.describe "Manual flight history", type: :system do
     click_link "My flights"
     expect(page).to have_link("Heathrow → Gatwick", count: 2)
     expect(flights.count).to eq(2)
+  end
+
+  def sign_in
+    visit sign_in_path
+    fill_in "Email", with: identity.email
+    fill_in "Password", with: identity.password
+    click_button "Sign in"
+    expect(page).to have_link("My flights", href: flights_path)
   end
 
   def submit_flight

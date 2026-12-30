@@ -47,8 +47,16 @@ RSpec.configure do |config|
       options.add_argument("--no-sandbox") if Process.uid.zero?
       options.add_argument("--disable-dev-shm-usage")
       options.add_argument("--lang=en-US")
+      # Render the map on headless runners without a GPU.
+      options.add_argument("--use-angle=swiftshader")
+      options.add_argument("--enable-unsafe-swiftshader")
       options.add_argument("--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1")
     end
+  end
+
+  config.after(:each, type: :system) do
+    # Chrome 159 rejects the wildcard origin in Capybara 3.40's reset!.
+    page.quit
   end
 end
 
