@@ -23,6 +23,22 @@ RSpec.describe Imports::Countries::ApplyCatalog, type: :interactor do
     expect(source.source_records.find_by!(external_uid: "ru:XP").raw_payload).to include("provider" => "routeprint", "membership_id" => "593722")
   end
 
+  it "requires both the code and the membership ID for an override" do
+    create(:imports_source_record, source:, last_import_run: run, record_kind: "country", external_uid: "999",
+      normalized_payload: { "code" => "XP", "name" => "Other", "continent_code" => "AS" })
+    expect(result.failure[:code]).to eq(:country_catalog_incomplete)
+    expect(source.source_records.where(external_uid: "ru:XP")).not_to exist
+  end
+
+  it "retains provider translations when a fallback exists" do
+    create(:imports_source_record, source:, last_import_run: run, record_kind: "country", external_uid: "593722",
+      normalized_payload: { "code" => "XP", "name" => "Paracel Islands", "continent_code" => "AS" })
+    create(:imports_source_record, source:, last_import_run: run, record_kind: "country_name", external_uid: "en:XP",
+      normalized_payload: { "code" => "XP", "locale" => "en", "name" => "Provider translation" })
+    expect(result).to be_success
+    expect(Country.find_by!(code: "XP").name_for(:en)).to eq("Provider translation")
+  end
+
   it "applies a complete package and records explicit provenance" do
     expect { result }.to change(Country, :count).by(1)
       .and change(CountryName, :count).by(2)

@@ -692,7 +692,6 @@ CREATE TABLE public.places (
     kind text NOT NULL,
     name text NOT NULL,
     municipality_name text,
-    country_code text NOT NULL,
     region_code text,
     continent_code text,
     location public.geography(Point,4326) NOT NULL,
@@ -701,7 +700,7 @@ CREATE TABLE public.places (
     time_zone_verified_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    country_id uuid
+    country_id uuid NOT NULL
 );
 
 
@@ -1402,13 +1401,6 @@ CREATE INDEX index_place_names_on_place_id ON public.place_names USING btree (pl
 
 
 --
--- Name: index_places_on_country_code; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_places_on_country_code ON public.places USING btree (country_code);
-
-
---
 -- Name: index_places_on_country_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1867,9 +1859,10 @@ ALTER TABLE ONLY public.user_sessions
 -- PostgreSQL database dump complete
 --
 
-SET search_path TO "$user", public, topology, tiger;
+SET search_path TO "$user", public, tiger, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230110000'),
 ('20261030110000'),
 ('20261030100000'),
 ('20261029090000'),

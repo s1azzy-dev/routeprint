@@ -10,7 +10,7 @@ module Imports
       option :input
       option :persist_source_record, default: -> { Imports::PersistSourceRecord }
 
-      XP_NAMES = { "en" => "Paracel Islands (disputed)", "ru" => "Парасельские острова (спорная территория)" }.freeze
+      OVERRIDES = YAML.safe_load_file(Rails.root.join("config/imports/country_name_overrides.yml")).freeze
 
       class ValidationContract < ApplicationContract
         params do
@@ -22,7 +22,13 @@ module Imports
         run = yield find_run
         countries = country_records(run)
         names = country_name_records(run)
-        yield supplement_xp(run, names) if countries.any? { |record| record.external_uid == "593722" && record.normalized_payload["code"] == "XP" }
+        countries.each do |country|
+          code = country.normalized_payload.fetch("code")
+          override = OVERRIDES[code]
+          next unless override && override.fetch("membership_id") == country.external_uid
+
+          yield supplement_names(run, names, code, override)
+        end
         yield validate_names(countries:, names:)
         apply(countries:, names:)
       end
@@ -47,17 +53,17 @@ module Imports
         end
       end
 
-      def supplement_xp(run, names)
-        XP_NAMES.each do |locale, name|
-          next if names.key?([ "XP", locale ])
+      def supplement_names(run, names, code, override)
+        override.fetch("names").each do |locale, name|
+          next if names.key?([ code, locale ])
 
-          payload = { "code" => "XP", "locale" => locale, "name" => name }
+          payload = { "code" => code, "locale" => locale, "name" => name }
           record = {
-            record_kind: "country_name", external_uid: "#{locale}:XP", normalized_payload: payload,
-            raw_payload: payload.merge("provider" => "routeprint", "membership_id" => "593722")
+            record_kind: "country_name", external_uid: "#{locale}:#{code}", normalized_payload: payload,
+            raw_payload: payload.merge("provider" => "routeprint", "membership_id" => override.fetch("membership_id"))
           }
           persisted = yield persist_source_record.call(input: { source: run.source, run:, record: })
-          names[[ "XP", locale ]] = persisted.fetch(:source_record)
+          names[[ code, locale ]] = persisted.fetch(:source_record)
         end
         Success()
       end

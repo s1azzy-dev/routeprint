@@ -84,7 +84,6 @@ module Imports
             name: normalized.fetch("name"),
             municipality_name: normalized["municipality_name"],
             country:,
-            country_code: normalized.fetch("country_code"),
             region_code: normalized["region_code"],
             continent_code: normalized["continent_code"],
             location: point(normalized.fetch("longitude"), normalized.fetch("latitude"))

@@ -255,3 +255,10 @@ dbhub-disable:
 
 dbhub-rebuild-dev:
 	@python3 -IB ops/dbhub/control.py rebuild-dev
+
+.PHONY: country-boundaries
+country-boundaries:
+	$(APP) bash -ec 'mkdir -p tmp/catalog-check; \
+	  for scale in 50m 10m; do curl -fsSL "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_$${scale}_admin_0_map_units.geojson" -o tmp/catalog-check/$$scale.json; done; \
+	  curl -fsSL https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/countries.csv -o tmp/catalog-check/countries.csv; \
+	  bundle exec ruby script/country_boundaries.rb tmp/catalog-check/50m.json tmp/catalog-check/10m.json tmp/catalog-check/countries.csv'

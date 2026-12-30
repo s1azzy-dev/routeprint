@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- Require a canonical country for each place. The migration backfills known
+  codes and aborts on unresolved or conflicting links. Refresh countries before
+  migrating and stop old writers during the cutover.
+- Generate verified Natural Earth boundaries and configure attributed country
+  name fallbacks by membership ID.
+
 - Added administrator review of pending airlines, atomic flight relinking and
   protected Wikidata import history and launch controls.
 

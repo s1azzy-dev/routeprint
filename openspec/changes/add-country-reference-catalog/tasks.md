@@ -22,12 +22,12 @@
 
 ## 3. Static Boundary Asset
 
-- [ ] 3.1 Select and record a Natural Earth release/resolution that covers the full airport-territory catalog; document its license, URL, checksum, and explicit `XK` mapping.
-- [ ] 3.2 Add a deterministic generation workflow that emits an application-owned code-keyed boundary asset and fails for missing or ambiguous catalog mappings.
-- [ ] 3.3 Add focused generation/asset checks for `countryCode` properties, full catalog coverage, and browser-size output; leave visited-country UI and dynamic spatial queries out of scope.
+- [x] 3.1 Select and record a Natural Earth release/resolution that covers the full airport-territory catalog; document its license, URL, checksum, and explicit `XK` mapping.
+- [x] 3.2 Add a deterministic generation workflow that emits an application-owned code-keyed boundary asset and fails for missing or ambiguous catalog mappings.
+- [x] 3.3 Add focused generation/asset checks for `countryCode` properties, full catalog coverage, and browser-size output; leave visited-country UI and dynamic spatial queries out of scope.
 
 ## 4. Documentation, Migration Completion, And Verification
 
 - [ ] 4.1 Update ADR 0008 from proposed to accepted when the implemented source, association, and boundary decisions match this design; update `docs/adr/README.md` and `CHANGES.md`.
-- [ ] 4.2 After the initial refresh has zero unmatched place codes, add the follow-up migration/specs that require `places.country_id` and retire `places.country_code`.
+- [x] 4.2 After the initial refresh has zero unmatched place codes, add the follow-up migration/specs that require `places.country_id` and retire `places.country_code`.
 - [ ] 4.3 Run focused model/import/migration specs, `make agent-verify-fast`, `bin/openspec validate --all --strict`, and `make verify-fast`; run `make verify` before publication.

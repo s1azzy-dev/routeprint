@@ -34,7 +34,6 @@ RSpec.describe Admin::UpdateAirport, type: :interactor do
   end
 
   it "updates the linked country and normalized code together" do
-    airport.place.update!(country: create(:country, code: "GB"))
     target = create(:country, code: "FR")
     attributes[:country_code] = " fr "
 

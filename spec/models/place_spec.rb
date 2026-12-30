@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe Place, type: :model do
   describe "associations" do
-    it { is_expected.to belong_to(:country).optional }
+    it { is_expected.to belong_to(:country).required }
     it { is_expected.to have_many(:place_names).dependent(:destroy) }
     it { is_expected.to have_one(:airport).dependent(:destroy) }
   end
@@ -13,12 +13,17 @@ RSpec.describe Place, type: :model do
     it { is_expected.to validate_presence_of(:kind) }
     it { is_expected.not_to allow_value("hotel").for(:kind) }
     it { is_expected.to validate_presence_of(:name) }
-    it { is_expected.to validate_presence_of(:country_code) }
+
+    it "requires the foreign key and retires the duplicate code" do
+      expect(described_class.columns_hash.fetch("country_id").null).to be(false)
+      expect(described_class.column_names).not_to include("country_code")
+    end
+
     it { is_expected.to validate_presence_of(:location) }
   end
 
   it "normalizes the canonical name and country code" do
-    place = build(:place, name: "  London Heathrow  ", country_code: "gb")
+    place = build(:place, name: "  London Heathrow  ", country: build(:country, code: "gb"))
 
     place.validate
 

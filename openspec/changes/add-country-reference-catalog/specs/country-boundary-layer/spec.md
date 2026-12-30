@@ -12,9 +12,14 @@ by display name or an implicit numeric identifier.
 
 ### Requirement: Boundary generation verifies territory coverage
 The boundary-generation workflow SHALL verify that every catalog country has
-exactly one displayable country-code mapping before accepting a generated
+exactly one country-code mapping before accepting a generated
 asset. An unmapped or ambiguous territory SHALL fail generation with a
 diagnostic.
+
+#### Scenario: Preserve the unassigned country
+- **WHEN** the membership contains OurAirports ID 302613 with code `ZZ`
+- **THEN** its single GeoJSON Feature has null geometry
+- **AND** every other code has a nonempty polygon or multipolygon
 
 #### Scenario: Detect a missing territory boundary
 - **WHEN** a catalog country has no matching Natural Earth feature or explicit

@@ -3,10 +3,12 @@ require "rails_helper"
 RSpec.describe Flights::Create, :concurrent do
   self.use_transactional_tests = false
 
+  let(:country) { create(:country) }
+
   def race_records
     user = create(:user)
-    origin = create(:airport).place
-    destination = create(:airport).place
+    origin = create(:airport, place: create(:place, country:)).place
+    destination = create(:airport, place: create(:place, country:)).place
     airline = create(:airline, :approved)
     attributes = { departure_place_id: origin.id, arrival_place_id: destination.id,
       departure_date: "2020-06-01", creation_request_key: SecureRandom.uuid, marketing_airline_id: airline.id }
@@ -24,6 +26,7 @@ RSpec.describe Flights::Create, :concurrent do
     user&.reload&.destroy!
     [ origin, destination ].compact.each(&:destroy!)
     airline&.reload&.destroy!
+    country.destroy!
   end
 
   def concurrent_results(user:, attributes:)
