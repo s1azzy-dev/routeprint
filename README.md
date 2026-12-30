@@ -20,7 +20,8 @@ travel data under your control.
 | Context loading by task area | [`docs/CONTEXT_MAP.md`](docs/CONTEXT_MAP.md) |
 | Agent workflow, commands, permissions, verification | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
 | Product scope, architecture, domain, database, PostGIS | [`docs/FOUNDATIONS.md`](docs/FOUNDATIONS.md) |
-| Security, testing policy, CI and merge gates | [`docs/QUALITY_SECURITY.md`](docs/QUALITY_SECURITY.md) |
+| Test design and review | [Testing](docs/TESTING.md) |
+| Security, coverage and CI gates | [`docs/QUALITY_SECURITY.md`](docs/QUALITY_SECURITY.md) |
 | Bootstrap completion plan and evidence | [`docs/INITIALIZATION_PLAN.md`](docs/INITIALIZATION_PLAN.md) |
 | Current feature specifications and active changes | [`openspec/`](openspec/) |
 | Prioritized unimplemented work | [`docs/TODO.md`](docs/TODO.md) |

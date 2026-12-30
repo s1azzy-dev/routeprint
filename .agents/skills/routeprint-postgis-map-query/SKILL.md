@@ -49,7 +49,7 @@ Skipped:
 Change kind:
 Query/index boundary:
 Payload shape:
-Red test:
+Observable result or existing check:
 Verification:
 Performance risk:
 Open question:

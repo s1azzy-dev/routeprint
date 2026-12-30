@@ -2,8 +2,8 @@
 name: openspec-apply-change
 description: Implement tasks from an OpenSpec change. Use when the user wants to start implementing, continue implementation, or work through tasks.
 license: MIT
-compatibility: Requires openspec CLI.
 metadata:
+  compatibility: Requires openspec CLI.
   author: openspec
   version: "1.0"
   generatedBy: "2.0.0"
@@ -16,8 +16,8 @@ Apply tasks from an approved OpenSpec change.
 ## Routeprint Rules
 
 - Run OpenSpec through `bin/openspec ...`; never use bare `openspec`.
-- Keep the SDD gate, permission matrix, red/green loop, domain skills, and Make
-  verification from `docs/DEVELOPMENT.md`.
+- Follow `docs/DEVELOPMENT.md` for SDD, permissions, domain skills and gates.
+  Use TDD only for changed behavior. Design tests with `docs/TESTING.md`.
 - Use paths returned by OpenSpec JSON. Do not assume repo-local paths when the
   status says `workspace-planning`.
 - For ambiguous, high-risk, first-time, or generator-drift cases, read

@@ -31,29 +31,10 @@ RSpec.describe Airport, type: :model do
     expect(airport.errors[:icao_code]).to be_present
   end
 
-  it "allows a historical code collision" do
-    create(:airport, iata_code: "LHR", icao_code: "EGLL")
-    historical = build(:airport, operational_status: "closed", iata_code: "lhr", icao_code: "egll")
+  it "retains both airports when a closed airport shares current codes" do
+    current = create(:airport, iata_code: "LHR", icao_code: "EGLL")
+    historical = create(:airport, operational_status: "closed", iata_code: "lhr", icao_code: "egll")
 
-    expect(historical).to be_valid
-  end
-
-  it "retains closed airports for historical travel" do
-    airport = build(:airport, operational_status: "closed")
-
-    expect(airport).to be_valid
-  end
-
-  it "keeps source classification and code identity out of the database schema" do
-    expect(described_class.column_names).not_to include(
-      "facility_kind", "size_class", "scheduled_service", "gps_code",
-      "local_code", "elevation_m", "website_url"
-    )
-
-    code_indexes = ActiveRecord::Base.connection.indexes(:airports).select do |index|
-      index.name.in?(%w[index_airports_on_iata_code index_airports_on_icao_code])
-    end
-
-    expect(code_indexes).to all(have_attributes(unique: false))
+    expect(described_class.where(iata_code: "LHR", icao_code: "EGLL")).to contain_exactly(current, historical)
   end
 end

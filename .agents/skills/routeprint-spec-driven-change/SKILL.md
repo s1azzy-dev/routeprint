@@ -62,8 +62,8 @@ After confirmation:
 3. For Level 3, create an ADR only for the confirmed durable architecture
    decision. Keep feature behavior and task detail in OpenSpec.
 4. Invoke `$openspec-apply-change`.
-5. Preserve the project permission matrix, domain skills, red/green loop, and
-   verification matrix while applying tasks.
+5. Apply project permissions, domain skills and verification gates. Use TDD
+   only for changed behavior within the task.
 
 If implementation disproves an assumption, use `$openspec-update-change` to
 reconcile planning artifacts before resuming apply. Reuse explicit authorization
@@ -76,8 +76,7 @@ Before archive:
 
 1. Invoke `$openspec-verify-change`.
 2. Run `bin/openspec validate --all --strict`.
-3. Run the narrow specs and the applicable `docs/DEVELOPMENT.md` verification
-   command.
+3. Run relevant checks and the applicable `docs/DEVELOPMENT.md` gate.
 4. Resolve critical mismatches, then invoke `$openspec-archive-change`.
 
 Agentic verification informs judgment; only mechanical validation, tests, and

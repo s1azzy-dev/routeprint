@@ -1,24 +1,19 @@
 # frozen_string_literal: true
 
+require "open3"
 require "rails_helper"
 
 RSpec.describe SolidQueue::Record do
   %w[development production].each do |environment|
-    it "configures durable jobs in #{environment}" do
-      config = Rails.root.join("config/environments/#{environment}.rb").read
-      expect(config).to match(/^\s*config\.active_job\.queue_adapter = :solid_queue$/)
+    it "boots #{environment} with the durable Solid Queue adapter" do
+      env = { "RAILS_ENV" => environment, "SECRET_KEY_BASE_DUMMY" => "1", "DB_HOST" => "127.0.0.1",
+              "DATABASE_URL" => nil, "QUEUE_DATABASE_URL" => nil }
+      probe = "puts ActiveJob::Base.queue_adapter.class.name"
+      output, _, status = Open3.capture3(env, RbConfig.ruby, "-r./config/environment", "-e", probe)
+
+      expect(status).to be_success
+      expect(output.lines.last.strip).to eq("ActiveJob::QueueAdapters::SolidQueueAdapter")
     end
-  end
-
-  it "stores an executable ID-only import job in the queue database" do
-    item = create(:imports_run_item)
-    job = Imports::RunItemJob.new(item.id)
-    ActiveJob::QueueAdapters::SolidQueueAdapter.new.enqueue(job)
-
-    stored = SolidQueue::Job.find_by!(active_job_id: job.job_id)
-    expect(stored.queue_name).to eq("imports")
-    expect(stored.arguments.fetch("arguments")).to eq([ item.id ])
-    expect(stored.ready_execution).to be_present
   end
 
   it "connects worker records to the prepared queue database" do

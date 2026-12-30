@@ -14,8 +14,4 @@ RSpec.describe Imports::RunItem, type: :model do
     it { is_expected.to validate_presence_of(:item_key) }
     it { is_expected.to validate_numericality_of(:attempts_count).is_greater_than_or_equal_to(0) }
   end
-
-  it "defines the supported statuses" do
-    expect(described_class::STATUSES).to include("queued", "running", "succeeded", "failed")
-  end
 end

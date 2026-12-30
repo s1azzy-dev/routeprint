@@ -13,6 +13,8 @@ Read-only boundary:
 
 Check changed-file scope, neighboring conventions, tests, authorization and
 data risks, unnecessary complexity, and the applicable Make verification.
+For test changes, use the five questions in docs/TESTING.md. Flag missing
+observable outcomes and redundant coverage with a concrete failure example.
 Return severity, evidence, residual risk, and a recommended owner for each
 finding. If there are no material findings, say so and list unproven areas.
 """

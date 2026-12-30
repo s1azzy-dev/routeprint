@@ -1,8 +1,6 @@
 require "rails_helper"
 
 RSpec.describe Imports::StartRun, type: :interactor do
-  include ActiveJob::TestHelper
-
   subject(:result) { described_class.call(input:) }
 
   let!(:source) { create(:imports_source) }
@@ -17,24 +15,22 @@ RSpec.describe Imports::StartRun, type: :interactor do
 
   around do |example|
     previous_adapter = ActiveJob::Base.queue_adapter
-    ActiveJob::Base.queue_adapter = :test
-    clear_enqueued_jobs
+    ActiveJob::Base.queue_adapter = :solid_queue
     example.run
   ensure
-    clear_enqueued_jobs
     ActiveJob::Base.queue_adapter = previous_adapter
   end
 
   it "creates a durable run and queues item work with only the item id" do
-    expect { result }.to change(Imports::Run, :count).by(1)
-      .and change(Imports::RunItem, :count).by(1)
-
+    expect { result }.to change(SolidQueue::Job, :count).by(1)
     expect(result).to be_success
 
-    run = result.value!.fetch(:run)
+    run = source.runs.reload.sole
+    expect(result.value!.fetch(:run)).to eq(run)
     item = run.items.sole
     expect_run(run)
-    expect_item(item)
+    expect(item).to have_attributes(item_kind: "file", item_key: "all", status: "queued")
+    expect_ready_job(item)
   end
 
   it "rejects empty runs before reserving a source" do
@@ -56,10 +52,25 @@ RSpec.describe Imports::StartRun, type: :interactor do
 
   it "keeps dispatched work and fails only undispatched items after partial dispatch" do
     input[:items] += %w[second third].map { |key| { item_kind: "file", item_key: key } }
-    allow(Imports::RunItemJob).to receive(:perform_later).and_return(true, false)
+    allow(ActiveJob::Base.queue_adapter).to receive(:enqueue).and_wrap_original do |enqueue, job|
+      raise ActiveJob::EnqueueError if SolidQueue::Job.exists?(class_name: Imports::RunItemJob.name)
+
+      enqueue.call(job)
+    end
 
     expect(result).to be_failure
-    expect(source.runs.sole.items.order(:id).pluck(:status)).to eq(%w[queued failed failed])
+    items = source.runs.sole.items
+    expect(items.pluck(:item_key, :status).to_h).to eq("all" => "queued", "second" => "failed", "third" => "failed")
+    expect_ready_job(items.find_by!(item_key: "all"))
+  end
+
+  it "rejects a second active run for the same source" do
+    described_class.call(input:)
+
+    expect { result }.not_to change(SolidQueue::Job, :count)
+    expect(result).to be_failure
+    expect(result.failure[:code]).to eq(:run_already_active)
+    expect(Imports::Run.count).to eq(1)
   end
 
   private
@@ -74,18 +85,10 @@ RSpec.describe Imports::StartRun, type: :interactor do
     )
   end
 
-  def expect_item(item)
-    expect(item).to have_attributes(item_kind: "file", item_key: "all", status: "queued")
-    expect(Imports::RunItemJob).to have_been_enqueued.with(item.id).on_queue("imports")
-  end
-
-  it "rejects a second active run for the same source" do
-    described_class.call(input:)
-
-    duplicate = described_class.call(input:)
-
-    expect(duplicate).to be_failure
-    expect(duplicate.failure[:code]).to eq(:run_already_active)
-    expect(Imports::Run.count).to eq(1)
+  def expect_ready_job(item)
+    job = SolidQueue::Job.where(class_name: Imports::RunItemJob.name).sole
+    expect(job.queue_name).to eq("imports")
+    expect(job.arguments.fetch("arguments")).to eq([ item.id ])
+    expect(job.ready_execution).to be_present
   end
 end

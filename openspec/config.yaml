@@ -6,7 +6,7 @@ context: |
   - Read AGENTS.md and classify the task with docs/DEVELOPMENT.md.
   - Load only task-specific context selected by docs/CONTEXT_MAP.md.
   - Preserve product and architecture boundaries from docs/FOUNDATIONS.md.
-  - Apply docs/QUALITY_SECURITY.md for security and test risk.
+  - Use docs/QUALITY_SECURITY.md for security and coverage gates.
   - Apply docs/frontend/DESIGN_GUIDE.md for application-owned frontend UI.
   - Use docs/TODO.md only to select unimplemented work, never as a specification.
   - Use matching project skills from .agents/skills for domain-specific work.
@@ -24,14 +24,14 @@ rules:
     - Specify observable behavior, not implementation structure.
     - Use SHALL or MUST requirements with GIVEN, WHEN, and THEN scenarios; omit GIVEN only when no precondition matters.
     - Include expected failure scenarios, authorization scenarios for protected or user-owned resources, and retry scenarios for asynchronous or external operations.
-    - Make every scenario directly mappable to an RSpec example without introducing Cucumber.
+    - Map scenarios to direct checks. Reuse existing coverage. Do not introduce Cucumber.
   design:
     - Reference existing repository patterns and source-of-truth documents instead of duplicating them.
     - Compare credible alternatives and explain the selected trade-offs.
     - Cover data, authorization/privacy, migration, idempotency/retries, PostGIS/performance, operations, observability, and rollback when the change touches them.
     - State whether an ADR is created or intentionally unnecessary.
   tasks:
-    - Break behavior work into small red-test, minimal-code, green-test increments.
-    - Name the narrow specs and the applicable docs/DEVELOPMENT.md verification command.
+    - Name the observable outcome, direct evidence and applicable verification gate.
+    - Use TDD only for behavior changes. Follow docs/TESTING.md for test design.
     - Update approved OpenSpec artifacts before continuing when implementation learning changes intent, requirements, or design.
     - Include CHANGES.md and owning documentation updates when required by the harness.

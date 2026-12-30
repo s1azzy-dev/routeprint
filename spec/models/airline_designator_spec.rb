@@ -22,10 +22,14 @@ RSpec.describe AirlineDesignator, type: :model do
     expect(designator).to be_valid
   end
 
-  it "allows the same designator for distinct airlines" do
-    create(:airline_designator, system: "iata", code: "ZZ")
+  it "allows a shared code across airlines but rejects duplicates within one airline" do
+    first = create(:airline_designator, system: "iata", code: "ZZ")
+    second = create(:airline_designator, system: "iata", code: "ZZ")
+    expect(described_class.where(system: "iata", code: "ZZ")).to contain_exactly(first, second)
 
-    expect(build(:airline_designator, system: "iata", code: "ZZ")).to be_valid
+    expect do
+      described_class.transaction(requires_new: true) { first.dup.save!(validate: false) }
+    end.to raise_error(ActiveRecord::RecordNotUnique)
   end
 
   it "rejects an inverted validity range" do

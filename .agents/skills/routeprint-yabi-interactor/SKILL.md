@@ -60,8 +60,7 @@ Do not scan every interactor or load unrelated ADRs by default.
    explicitly defines partial success.
 5. Inject interactor collaborators through `option`; keep external I/O at a
    narrow boundary.
-6. Keep the public use case covered by its focused interactor/request spec and
-   run `spec/tooling/interactor_conventions_spec.rb` when these conventions change.
+6. Verify the public use case using `docs/TESTING.md`.
 
 ## Canonical shape
 
@@ -118,16 +117,11 @@ end
 
 ## Testing
 
-- Prove success, expected failure codes, and state changes at the public use-case
-  boundary.
-- Prove fail-fast behavior when later work must not run after a failed stage.
-- Prove rollback when the use case promises atomicity.
-- Use doubles for external I/O or injected collaborators when testing
-  orchestration order/error propagation.
-- Keep at least one real fixture/integration path for critical import pipelines;
-  do not replace parser, database, matching, and domain apply all at once.
-- Run `spec/tooling/interactor_conventions_spec.rb` when changing these
-  conventions.
+Call the use case. Check its result, persisted effects and queued work.
+For failure, check the code, rollback or allowed partial progress, and
+absence of downstream effects. Simulate only the failure boundary.
+For convention changes run `make harness-check` and
+`spec/tooling/interactor_conventions_spec.rb`.
 
 ## Review checklist
 

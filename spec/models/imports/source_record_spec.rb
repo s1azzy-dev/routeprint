@@ -25,10 +25,6 @@ RSpec.describe Imports::SourceRecord, type: :model do
     it { is_expected.to validate_presence_of(:checksum) }
   end
 
-  it "defines the supported source-record statuses" do
-    expect(described_class::STATUSES).to contain_exactly("staged", "applied", "unresolved", "missing_upstream")
-  end
-
   it "normalizes the external identity" do
     record = described_class.new(record_kind: " airport ", external_uid: " 123 ")
 

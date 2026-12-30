@@ -12,7 +12,7 @@ Use it when a task needs to answer:
 - which database, privacy, import, and PostGIS rules must stay consistent.
 
 Workflow, commands, permissions, and verification live in
-`docs/DEVELOPMENT.md`. Security and testing policy lives in
+`docs/DEVELOPMENT.md`. Security and coverage gates live in
 `docs/QUALITY_SECURITY.md`.
 
 ## Product Boundary
