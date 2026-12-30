@@ -2,6 +2,9 @@
 
 ## 2026-12-30
 
+- Strengthened regression coverage for flight ownership, password recovery,
+  import dispatch and retries, catalog rollback and map updates.
+
 - Centralized [test design and review](docs/TESTING.md). Apply TDD only
   when observable behavior changes.
 

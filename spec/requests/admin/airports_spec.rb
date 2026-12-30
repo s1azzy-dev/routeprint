@@ -101,6 +101,7 @@ RSpec.describe "Admin airports", type: :request do
     end
 
     it "returns validation errors without partial persistence" do
+      original_name = airport.place.name
       params[:airport][:time_zone] = "Not/A_Timezone"
 
       patch admin_airport_path(airport.place_id), params: params
@@ -109,17 +110,17 @@ RSpec.describe "Admin airports", type: :request do
       expect(inertia.component).to eq("Admin/Airports/Edit")
       expect(inertia.props[:formErrors]).to be_present
       expect(airport.reload.iata_code).to eq("LHR")
-      expect(airport.place.reload.name).to include("Airport")
+      expect(airport.place.reload.name).to eq(original_name)
     end
 
     context "when the user is a member" do
       let(:role) { "member" }
 
       it "does not change the airport" do
-        patch admin_airport_path(airport.place_id), params: params
-
+        expect do
+          patch admin_airport_path(airport.place_id), params: params
+        end.not_to change { [ airport.reload.attributes, airport.place.attributes ] }
         expect(response).to redirect_to(root_path)
-        expect(airport.reload.iata_code).to eq("LHR")
       end
     end
   end

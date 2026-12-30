@@ -172,7 +172,11 @@ RSpec.describe "Admin airport imports", type: :request do
       totalCount: 1,
       completedCount: 1
     )
-    expect(inertia.props[:runs].first).not_to include(:secret, :params)
+    expect(inertia.props[:runs].map { |row| row.fetch(:parameters).symbolize_keys }).to eq([
+      { sourceUrl: "https://example.test/new.csv", parserVersion: "2" },
+      { sourceUrl: "https://example.test/old.csv", parserVersion: "1" }
+    ])
+    expect(nested_keys(inertia.props[:runs])).not_to include("secret", "params")
     expect(inertia.props.dig(:copy, :actions, :start)).to be_present
     expect(inertia.props.dig(:copy, :progress)).to include(failed: "failed", issues: "issues")
     expect(inertia.props.dig(:copy, :timestamps, :pending)).to eq("Not finished")

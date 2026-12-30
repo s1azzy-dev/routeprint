@@ -1,17 +1,6 @@
 require "rails_helper"
 
 RSpec.describe "Authentication", type: :request do
-  def nested_keys(value)
-    case value
-    when Hash
-      value.flat_map { |key, nested_value| [ key.to_s, *nested_keys(nested_value) ] }
-    when Array
-      value.flat_map { |nested_value| nested_keys(nested_value) }
-    else
-      []
-    end
-  end
-
   def sign_in_params(email: "user@example.com", password: "not-a-real-password-123")
     {
       session: {

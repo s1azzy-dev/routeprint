@@ -9,7 +9,8 @@ RSpec.describe Airport, type: :model do
     subject(:airport) { build(:airport) }
 
     it { is_expected.to validate_presence_of(:operational_status) }
-    it { is_expected.to validate_inclusion_of(:operational_status).in_array(described_class::OPERATIONAL_STATUSES) }
+    it { is_expected.to allow_value("unknown").for(:operational_status) }
+    it { is_expected.not_to allow_value("deleted").for(:operational_status) }
     it { is_expected.to allow_value(nil).for(:iata_code) }
     it { is_expected.to allow_value(nil).for(:icao_code) }
   end

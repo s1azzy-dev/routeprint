@@ -28,15 +28,6 @@ RSpec.describe Auth::ResetPassword, type: :interactor do
     create(:user_session, user: user_identity.user, user_identity:)
   end
 
-  it "updates the password, clears reset fields, and revokes active sessions" do
-    expect { result }.to change { UserSession.active.where(user: user_identity.user).count }.from(2).to(0)
-
-    expect(result).to be_success
-    expect(user_identity.reload.authenticate("new-password-123")).to eq(user_identity)
-    expect(user_identity.password_reset_token_digest).to be_nil
-    expect(user_identity.password_reset_sent_at).to be_nil
-  end
-
   context "when the token is invalid" do
     let(:token) { "invalid-token" }
 

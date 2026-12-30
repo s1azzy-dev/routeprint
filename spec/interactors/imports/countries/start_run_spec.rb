@@ -3,22 +3,12 @@
 require "rails_helper"
 
 RSpec.describe Imports::Countries::StartRun, type: :interactor do
-  include ActiveJob::TestHelper
-
   subject(:result) { described_class.call(input: { initiated_by_user_id: initiator_id }) }
+
+  include_context "with Solid Queue"
 
   let(:initiator_id) { create(:user).id }
   let(:settings) { ApplicationConfig.config.imports.countries }
-
-  around do |example|
-    previous_adapter = ActiveJob::Base.queue_adapter
-    ActiveJob::Base.queue_adapter = :test
-    clear_enqueued_jobs
-    example.run
-  ensure
-    clear_enqueued_jobs
-    ActiveJob::Base.queue_adapter = previous_adapter
-  end
 
   before do
     create(:imports_source, key: settings.source_key, provider_key: "routeprint", dataset_key: "country_catalog", target_kind: "country")
@@ -36,7 +26,7 @@ RSpec.describe Imports::Countries::StartRun, type: :interactor do
     expect(item.params.fetch("artifacts").pluck("key")).to contain_exactly(
       "ourairports_countries", "cldr_territories_en", "cldr_territories_ru"
     )
-    expect(Imports::RunItemJob).to have_been_enqueued.with(item.id)
+    expect_ready_import_job(item)
   end
 
   it "does not create a run when the catalog source is active" do

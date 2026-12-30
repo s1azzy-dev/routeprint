@@ -11,10 +11,10 @@ RSpec.describe Imports::Wikidata::Airlines::DownloadPage, type: :interactor do
   let(:response) { Net::HTTPOK.new("1.1", "200", "OK") }
   let(:http) { instance_double(Net::HTTP) }
   let(:received_requests) { [] }
-  let(:capture_artifact) { class_double(Imports::CaptureArtifact, call: Dry::Monads::Success(artifact: :artifact)) }
+  let(:body) { '{"head":{"vars":[]},"results":{"bindings":[]}}' }
 
   before do
-    allow(response).to receive(:read_body).and_yield('{"head":{"vars":[]},"results":{"bindings":[]}}')
+    allow(response).to receive(:read_body).and_yield(body)
     allow(http).to receive(:request) do |request, &block|
       received_requests << request
       block.call(response)
@@ -24,23 +24,22 @@ RSpec.describe Imports::Wikidata::Airlines::DownloadPage, type: :interactor do
 
   it "posts a validated bounded cursor query and captures one private page" do
     result = described_class.call(
-      input: { run:, item:, endpoint_url:, page_number: 2, after_qid: "Q123", page_size: 250, query_sha256: },
-      capture_artifact:
+      input: { run:, item:, endpoint_url:, page_number: 2, after_qid: "Q123", page_size: 250, query_sha256: }
     )
 
     expect(result).to be_success
     request = received_requests.sole
     query = URI.decode_www_form(request.body).to_h.fetch("query")
     expect(query).to include('FILTER(STR(?airline) > "http://www.wikidata.org/entity/Q123")', "LIMIT 250")
-    expect(capture_artifact).to have_received(:call).with(input: hash_including(
-      run:, run_item: item, kind: "source_dump", source_url: endpoint_url,
-      metadata: hash_including("page_number" => 2, "after_qid" => "Q123", "query_version" => "1", "query_sha256" => query_sha256)
-    ))
+    artifact = item.artifacts.sole
+    expect(artifact).to have_attributes(run:, kind: "source_dump", source_url: endpoint_url)
+    expect(artifact.file.download).to eq(body)
+    expect(artifact.metadata).to include("page_number" => 2, "after_qid" => "Q123", "query_version" => "1", "query_sha256" => query_sha256)
   end
 
   it "rejects an invalid cursor or non-Wikidata endpoint before opening a connection" do
-    bad_cursor = described_class.call(input: { run:, item:, endpoint_url:, page_number: 1, after_qid: "bad", page_size: 250, query_sha256: }, capture_artifact:)
-    bad_endpoint = described_class.call(input: { run:, item:, endpoint_url: "https://example.test/sparql", page_number: 1, after_qid: nil, page_size: 250, query_sha256: }, capture_artifact:)
+    bad_cursor = described_class.call(input: { run:, item:, endpoint_url:, page_number: 1, after_qid: "bad", page_size: 250, query_sha256: })
+    bad_endpoint = described_class.call(input: { run:, item:, endpoint_url: "https://example.test/sparql", page_number: 1, after_qid: nil, page_size: 250, query_sha256: })
 
     expect(bad_cursor.failure.fetch(:code)).to eq(:invalid_page_cursor)
     expect(bad_endpoint.failure.fetch(:code)).to eq(:invalid_source_url)

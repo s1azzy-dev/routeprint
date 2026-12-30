@@ -7,7 +7,6 @@ RSpec.describe Imports::OurAirports::Airports::Download, type: :interactor do
   let(:body) { "id,name\n1,Test Airport\n" }
   let(:response) { Net::HTTPOK.new("1.1", "200", "OK") }
   let(:http) { instance_double(Net::HTTP) }
-  let(:capture_artifact) { class_double(Imports::CaptureArtifact, call: Dry::Monads::Success(artifact: :artifact)) }
 
   before do
     allow(http).to receive(:request).and_yield(response)
@@ -17,8 +16,11 @@ RSpec.describe Imports::OurAirports::Airports::Download, type: :interactor do
 
   it "allows only the airport file in the official GitHub mirror" do
     url = "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv"
-    expect(described_class.call(input: { run:, item:, source_url: url }, capture_artifact:)).to be_success
-    expect(described_class.call(input: { run:, item:, source_url: url.sub("main", "fork") }, capture_artifact:)).to be_failure
+    expect(described_class.call(input: { run:, item:, source_url: url })).to be_success
+    artifact = item.artifacts.sole
+    expect(artifact.source_url).to eq(url)
+    expect(artifact.file.download).to eq(body)
+    expect(described_class.call(input: { run:, item:, source_url: url.sub("main", "fork") })).to be_failure
   end
 
   it "stops reading at the first oversized chunk" do
@@ -28,28 +30,21 @@ RSpec.describe Imports::OurAirports::Airports::Download, type: :interactor do
       read.call("5")
       raise "read past limit"
     end
-    result = described_class.call(input: { run:, item:, source_url: }, capture_artifact:)
+    result = described_class.call(input: { run:, item:, source_url: })
     expect(result.failure.fetch(:code)).to eq(:source_artifact_too_large)
-    expect(capture_artifact).not_to have_received(:call)
+    expect(item.artifacts).to be_empty
   end
 
   it "rejects partial HTTP responses without reading them" do
     partial = Net::HTTPPartialContent.new("1.1", "206", "Partial Content")
     allow(http).to receive(:request).and_yield(partial)
-    result = described_class.call(input: { run:, item:, source_url: }, capture_artifact:)
+    result = described_class.call(input: { run:, item:, source_url: })
     expect(result.failure[:code]).to eq(:source_download_failed)
-    expect(capture_artifact).not_to have_received(:call)
-  end
-
-  it "downloads the response and delegates artifact persistence" do
-    result = described_class.call(input: { run:, item:, source_url: }, capture_artifact:)
-
-    expect(result).to be_success
-    expect(capture_artifact).to have_received(:call).with(input: hash_including(run:, run_item: item, source_url:))
+    expect(item.artifacts).to be_empty
   end
 
   it "rejects a non-HTTPS source URL before opening a connection" do
-    result = described_class.call(input: { run:, item:, source_url: "http://ourairports.com/data/airports.csv" }, capture_artifact:)
+    result = described_class.call(input: { run:, item:, source_url: "http://ourairports.com/data/airports.csv" })
 
     expect(result).to be_failure
     expect(result.failure.fetch(:code)).to eq(:invalid_source_url)

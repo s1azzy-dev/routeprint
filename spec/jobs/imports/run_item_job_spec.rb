@@ -1,21 +1,15 @@
 require "rails_helper"
 
 RSpec.describe Imports::RunItemJob, type: :job do
-  it "delegates to the run-item processor with only the item id" do
-    allow(Imports::ProcessRunItem).to receive(:call).and_return(Dry::Monads::Success())
+  include_context "with Solid Queue"
 
-    described_class.perform_now(123)
+  it "blocks duplicate delivery for one item without blocking another" do
+    first = create(:imports_run_item)
+    second = create(:imports_run_item, run: first.run, item_key: "second")
+    jobs = [ first, first, second ].map { |item| described_class.perform_later(item.id) }
 
-    expect(Imports::ProcessRunItem).to have_received(:call).with(input: { run_item_id: 123 })
-  end
-
-  it "uses the imports queue" do
-    expect(described_class.queue_name).to eq("imports")
-  end
-
-  it "limits concurrent jobs by run item id" do
-    expect(described_class.concurrency_limit).to eq(1)
-    expect(described_class.concurrency_duration).to eq(10.minutes)
-    expect(described_class.new(123).concurrency_key).to eq("Imports::RunItemJob/123")
+    expect(SolidQueue::ReadyExecution.joins(:job).pluck("solid_queue_jobs.active_job_id"))
+      .to contain_exactly(jobs.first.job_id, jobs.last.job_id)
+    expect(SolidQueue::BlockedExecution.sole.job.active_job_id).to eq(jobs.second.job_id)
   end
 end

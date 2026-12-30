@@ -11,9 +11,13 @@ RSpec.describe User, type: :model do
 
     it { is_expected.to validate_presence_of(:primary_email) }
     it { is_expected.to validate_uniqueness_of(:primary_email).case_insensitive }
-    it { is_expected.to validate_inclusion_of(:role).in_array(described_class::ROLES) }
-    it { is_expected.to validate_inclusion_of(:status).in_array(described_class::STATUSES) }
-    it { is_expected.to validate_inclusion_of(:locale).in_array(I18n.available_locales.map(&:to_s)) }
+
+    it "accepts a suspended administrator but rejects unrecognized account settings" do
+      expect(build(:user, role: "admin", status: "suspended", locale: "ru")).to be_valid
+      invalid = build(:user, role: "superadmin", status: "deleted", locale: "xx")
+      invalid.validate
+      expect(invalid.errors.attribute_names).to contain_exactly(:role, :status, :locale)
+    end
   end
 
   it "normalizes primary_email before validation" do

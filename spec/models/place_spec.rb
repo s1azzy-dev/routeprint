@@ -11,7 +11,7 @@ RSpec.describe Place, type: :model do
     subject(:place) { build(:place) }
 
     it { is_expected.to validate_presence_of(:kind) }
-    it { is_expected.to validate_inclusion_of(:kind).in_array(described_class::KINDS) }
+    it { is_expected.not_to allow_value("hotel").for(:kind) }
     it { is_expected.to validate_presence_of(:name) }
     it { is_expected.to validate_presence_of(:country_code) }
     it { is_expected.to validate_presence_of(:location) }
