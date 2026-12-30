@@ -126,6 +126,15 @@ RSpec.describe "Admin airline moderation", type: :request do
       end
     end
 
+    context "when the administrator is suspended" do
+      before { user.update!(status: "suspended") }
+
+      it "denies the request before review" do
+        expect { review }.not_to change { airline.reload.review_status }
+        expect(response).to redirect_to(sign_in_path)
+      end
+    end
+
     context "without a session" do
       before { cookies[:user_session_token] = "" }
 

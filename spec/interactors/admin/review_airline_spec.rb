@@ -24,7 +24,7 @@ RSpec.describe Admin::ReviewAirline, type: :interactor do
     before { Airline.find(airline.id).update!(review_status: "approved") }
 
     it "rechecks the locked state before moving references" do
-      expect(result).to be_failure
+      expect(result.failure[:code]).to eq(:invalid_review_status)
       expect(airline.reload.review_status).to eq("approved")
       expect(detail.reload).to have_attributes(marketing_airline: airline, operating_airline: airline)
     end

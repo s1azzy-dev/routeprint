@@ -19,12 +19,11 @@ module Admin
       airline = Airline.find(params[:id])
       return failed unless AirlinePolicy.new(current_user, airline).update?
 
-      input = { actor: current_user, airline: }
       result = if params[:decision] == "edit"
         fields = params.permit(:name, :code, :country_code, :operational_status).to_h.symbolize_keys
-        CorrectAirline.call(input: input.merge(fields))
+        CorrectAirline.call(input: fields.merge(airline:))
       else
-        ReviewAirline.call(input: input.merge(decision: params[:decision], target_id: params[:target_id]))
+        ReviewAirline.call(input: { actor: current_user, airline:, decision: params[:decision], target_id: params[:target_id] })
       end
       return failed unless result.success?
 

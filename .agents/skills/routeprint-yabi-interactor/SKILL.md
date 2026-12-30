@@ -46,9 +46,13 @@ Do not scan every interactor or load unrelated ADRs by default.
 8. Document every interactor class with concise YARD: purpose, example call,
    and arguments. Document other public methods, but do not repeat the class
    documentation above the interactor's single `call` method.
-9. Keep Pundit policies at the controller boundary. Use model predicates for
-   lifecycle conditions and recheck mutable state under the transaction lock.
-   Preserve required actor and ownership checks in the use case.
+9. Keep Pundit policies at the controller boundary. Avoid repeating the
+   controller's session and admin checks in moderation steps. Pass an actor
+   only when the use case needs one, for example to record a reviewer.
+   Preserve explicit authorization for user-owned resources.
+   Lock the record before a separate lifecycle check. Report a stale state
+   with a domain error such as `:invalid_review_status`. Reserve
+   `:not_authorized` for access failures.
 10. Put input constraints in the contract and business checks in named steps.
     Use non-bang persistence and return validation failures with field errors.
     Handle exceptional races in the smallest owning step. Avoid method-level
