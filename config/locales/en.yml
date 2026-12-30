@@ -71,11 +71,39 @@ en:
       required: You are not allowed to access that page.
     shell:
       toolbar_label: Admin
+    moderation:
+      title: Airline review
+      heading: Pending submissions
+      description: Review the submitted evidence before approving or merging a carrier.
+      empty: No pending airlines
+      user: Submitted by
+      original: Original submission
+      candidate: Candidate
+      actions: Actions
+      name: Name
+      country: Country code
+      code: Code
+      status: Operating status
+      active: Active
+      inactive: Inactive
+      unknown: Unknown
+      save: Save changes
+      approve: Approve
+      reject: Reject
+      merge: Merge
+      match: Approved match
+      confirm: Confirm this decision?
+      previous: Previous
+      next: Next
+      saved: Changes saved.
+      invalid: Check the name, country, code and approved match. Only pending airlines can be reviewed.
     navigation:
+      airlines: Airlines
       airports: Airports
       imports:
         label: Imports
         airports: Airports
+        airlines: Airlines
         countries: Countries
     imports:
       progress:
@@ -83,6 +111,38 @@ en:
         issues: issues
       timestamps:
         pending: Not finished
+      airlines:
+        actions:
+          start: Start refresh
+        flash:
+          start_failed: The airline catalog refresh could not be started.
+          start_unavailable: The airline catalog is unavailable or a refresh is already active.
+          started: Airline catalog refresh started.
+        index:
+          columns:
+            mode: Mode
+            parameters: Parameters
+            progress: Progress
+            source: Source
+            status: Status
+            timestamps: Timestamps
+          description: Review airline catalog refreshes from Wikidata.
+          empty_description: Start a refresh to populate or update airlines.
+          empty_title: No airline catalog refreshes yet
+          heading: Airline catalog imports
+          pagination:
+            label: Airline import pages
+            next: Next
+            previous: Previous
+            summary: Showing %{from}-%{to} of %{count} airline source runs
+          table_caption: Airline catalog source runs
+          title: Airline catalog imports
+        statuses:
+          failed: Failed
+          partially_failed: Partially failed
+          queued: Queued
+          running: Running
+          succeeded: Succeeded
       countries:
         actions:
           start: Start refresh

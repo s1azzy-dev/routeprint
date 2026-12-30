@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import {
   LayoutDashboardIcon,
   MapPinnedIcon,
+  PlaneIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -9,7 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 
-export type AdminNavigationIcon = "airports"
+export type AdminNavigationIcon = "airports" | "airlines"
 
 export interface AdminNavigationItem {
   icon: AdminNavigationIcon
@@ -38,6 +39,7 @@ interface AdminLayoutProps {
 
 const NAVIGATION_ICONS = {
   airports: MapPinnedIcon,
+  airlines: PlaneIcon,
 } satisfies Record<AdminNavigationIcon, LucideIcon>
 
 export default function AdminLayout({

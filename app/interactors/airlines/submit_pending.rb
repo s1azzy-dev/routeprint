@@ -28,7 +28,7 @@ module Airlines
       country = yield resolve_country(input[:country_id])
       yield validate_confirmation(input.fetch(:confirmed))
 
-      fingerprint = pending_fingerprint(name:, code: code_attributes[:code], country:)
+      fingerprint = Airline.pending_fingerprint(name:, code: code_attributes[:code], country:)
       existing = pending_airline(fingerprint)
       return Success(airline: existing, reused: true) if existing
 
@@ -72,12 +72,6 @@ module Airlines
       return Success() if confirmed
 
       fail_with(code: :validation_error, errors: { confirmed: [ "must be accepted" ] })
-    end
-
-    def pending_fingerprint(name:, code:, country:)
-      Digest::SHA256.hexdigest(
-        [ name.downcase, code, country&.id&.to_s ].join("\u001F")
-      )
     end
 
     def pending_airline(fingerprint)

@@ -60,22 +60,22 @@
 
 ## 6. Admin Airline Moderation
 
-- [ ] 6.1 Add admin policy/request specs for member/guest denial, bounded
+- [x] 6.1 Add admin policy/request specs for member/guest denial, bounded
   pending history, safe audit props, valid/invalid correction, approval,
   rejection, merge-target validation, transactional merge rollback, and system
   airline protection.
-- [ ] 6.2 Implement focused `yabi` moderation interactors for edit, approve,
+- [x] 6.2 Implement focused `yabi` moderation interactors for edit, approve,
   reject, and merge with reviewer/time evidence and fail-fast transactions.
-- [ ] 6.3 Add the admin moderation routes, controller/presenter, paginated
+- [x] 6.3 Add the admin moderation routes, controller/presenter, paginated
   shadcn table, edit/review actions, empty state, confirmation behavior, and
   request/component/system coverage.
 
 ## 7. Admin Airline Import Operations
 
-- [ ] 7.1 Add red request/component specs for protected Airlines import
+- [x] 7.1 Add red request/component specs for protected Airlines import
   navigation, bounded safe history, guarded start, missing/disabled source, and
   concurrent-run rejection.
-- [ ] 7.2 Extend the existing admin Imports shell with the Airlines history page
+- [x] 7.2 Extend the existing admin Imports shell with the Airlines history page
   and server-defined start action through the existing orchestration boundary.
 
 ## 8. Documentation And Verification

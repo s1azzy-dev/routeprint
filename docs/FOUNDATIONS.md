@@ -111,7 +111,8 @@ Canonical domain areas:
 - Identity and authentication.
 - User-owned travel data.
 - Places and airports.
-- Airlines and flight metadata.
+- Global airline identity, pending submissions and admin-only review. Merging
+  relinks both flight roles atomically and preserves historical designators.
 - Travel segments.
 - Flight details.
 - Trips/grouping.

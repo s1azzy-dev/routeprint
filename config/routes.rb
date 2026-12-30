@@ -27,7 +27,10 @@ Rails.application.routes.draw do
     root "airports#index"
     resources :airports, only: %i[index edit update destroy], param: :place_id
 
+    resources :airlines, only: %i[index update]
+
     namespace :imports do
+      resources :airlines, only: %i[index create]
       resources :airports, only: %i[index create], controller: "airports"
       resources :countries, only: %i[index create], controller: "countries"
     end

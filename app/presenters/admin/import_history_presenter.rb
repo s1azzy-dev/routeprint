@@ -37,6 +37,11 @@ module Admin
       values = case catalog
       when :airports
         { sourceUrl: params["source_url"], parserVersion: params["parser_version"] }
+      when :airlines
+        {
+          queryVersion: params["query_version"], parserVersion: params["parser_version"],
+          pageSize: params["page_size"]&.to_s, maxPages: params["max_pages"]&.to_s
+        }
       when :countries
         versions = params["parser_versions"]
         versions = {} unless versions.is_a?(Hash)

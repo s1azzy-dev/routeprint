@@ -17,6 +17,11 @@ module Admin
                 label: t("admin.navigation.airports"),
                 url: admin_airports_path,
                 current: current == "airports"
+              ),
+              admin_navigation_item(
+                key: "airlines", icon: "airlines",
+                label: t("admin.navigation.airlines"),
+                url: admin_airlines_path, current: current == "airlines"
               )
             ]
           },
@@ -30,6 +35,11 @@ module Admin
                 label: t("admin.navigation.imports.airports"),
                 url: admin_imports_airports_path,
                 current: current == "imports/airports"
+              ),
+              admin_navigation_item(
+                key: "import_airlines", icon: "airlines",
+                label: t("admin.navigation.imports.airlines"),
+                url: admin_imports_airlines_path, current: current == "imports/airlines"
               ),
               admin_navigation_item(
                 key: "import_countries",
