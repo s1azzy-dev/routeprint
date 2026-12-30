@@ -22,13 +22,15 @@ RSpec.describe Admin::UpdateAirport, type: :interactor do
     expect_updated_airport
   end
 
-  it "does not partially persist invalid place attributes" do
-    attributes[:time_zone] = "Not/A_Timezone"
+  it "rolls back the place update when the airport rejects an invalid code" do
+    attributes[:iata_code] = "12A"
+    original_place = airport.place.reload.attributes
+    original_airport = airport.reload.attributes
 
-    expect(result).to be_failure
     expect(result.failure.fetch(:code)).to eq(:validation_error)
-    expect(airport.reload.operational_status).to eq("active")
-    expect(airport.place.reload.name).to include("Airport")
+    expect(result.failure.fetch(:errors)).to have_key(:iata_code)
+    expect(airport.place.reload.attributes).to eq(original_place)
+    expect(airport.reload.attributes).to eq(original_airport)
   end
 
   it "updates the linked country and normalized code together" do

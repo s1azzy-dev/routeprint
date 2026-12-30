@@ -1,32 +1,22 @@
 require "rails_helper"
 
 RSpec.describe Imports::OurAirports::Airports::Processor, type: :interactor do
-  let!(:run) { create(:imports_run, status: "running", mode: "full") }
-  let!(:item) { create(:imports_run_item, run:, status: "running", item_kind: "file", item_key: "airports") }
-  let!(:country) { create(:country, code: "SB", name: "Solomon Islands", continent_code: "OC") }
-  let(:fixture_path) { Rails.root.join("spec/fixtures/imports/ourairports_airports.csv") }
-  let!(:artifact) do
-    Imports::CaptureArtifact.call(
-      input: {
-        run:,
-        run_item: item,
-        io: File.open(fixture_path),
-        filename: "airports.csv",
-        content_type: "text/csv",
-        kind: "source_dump",
-        source_url: "https://ourairports.com/data/airports.csv"
-      }
-    ).value!.fetch(:artifact)
-  end
+  include_context "with Solid Queue"
 
-  it "processes real provider rows through the complete adapter path" do
-    expect { result }.to change(Place, :count).by(9)
+  it "imports a downloaded airport file through the queued job and source dispatcher" do
+    create(:country, code: "SB", name: "Solomon Islands", continent_code: "OC")
+    item = create(:imports_run_item, params: { "source_url" => "https://ourairports.com/data/airports.csv" })
+    file = Rails.root.join("spec/fixtures/imports/ourairports_airports.csv").binread
+    stub_airport_download(file)
+
+    expect { perform_import(item) }.to change(Place, :count).by(9)
       .and change(Airport, :count).by(9)
       .and change(Imports::SourceRecord, :count).by(9)
       .and change(Imports::AirportSourceLink, :count).by(9)
 
-    expect(result).to be_success
-    expect(result.value!.fetch(:stats)).to include("processed_count" => 9, "succeeded_count" => 9, "issue_count" => 0)
+    expect(item.reload.status).to eq("succeeded")
+    expect(item.stats).to include("processed_count" => 9, "succeeded_count" => 9, "issue_count" => 0)
+    expect(item.artifacts.sole.file.download).to eq(file)
     expect_real_airport
   end
 
@@ -46,9 +36,16 @@ RSpec.describe Imports::OurAirports::Airports::Processor, type: :interactor do
     expect(Imports::SourceRecord.find_by!(external_uid: "3").airport_source_link.airport).to eq(airport)
   end
 
-  private
+  def stub_airport_download(file)
+    http = instance_double(Net::HTTP)
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    allow(Net::HTTP).to receive(:start).and_yield(http)
+    allow(http).to receive(:request).and_yield(response)
+    allow(response).to receive(:read_body).and_yield(file)
+  end
 
-  def result
-    @result ||= Imports::OurAirports::Airports::Processor.call(input: { run:, item: })
+  def perform_import(item)
+    Imports::RunItemJob.perform_later(item.id)
+    perform_queued_job("imports")
   end
 end

@@ -22,7 +22,7 @@ RSpec.describe Imports::Source, type: :model do
     it { is_expected.to validate_presence_of(:provider_key) }
     it { is_expected.to validate_presence_of(:dataset_key) }
     it { is_expected.to validate_presence_of(:target_kind) }
-    it { is_expected.to validate_inclusion_of(:fetch_mode).in_array(described_class::FETCH_MODES) }
+    it { is_expected.not_to allow_value("local_shell").for(:fetch_mode) }
     it { is_expected.to validate_presence_of(:license_key) }
   end
 

@@ -62,15 +62,29 @@ def verify(factory):
                         "clientInfo": {"name": "verify", "version": "1"}
                     })["serverInfo"]["name"] == "routeprint"
                     client.notify("notifications/initialized")
+                    check_isolation(stack)
                     tools = client.call("tools/list", {})["tools"]
                     assert {tool["name"] for tool in tools} == set(stack.tools(role))
                     if role.endswith("_ro"):
                         reads(stack, client, db)
                     else:
+                        assert {tool["name"] for tool in tools} == {"preview_changes", "apply_changes"}
                         writes(stack, client, db)
             lifecycle(stack)
         finally:
             stack.cleanup()
+
+
+def check_isolation(stack):
+    from control import run
+    container, = stack.objects("container", "dbhub")
+    state = json.loads(run("inspect", container))[0]
+    host = state["HostConfig"]
+    assert state["Config"]["User"] == f"{os.getuid()}:{os.getgid()}"
+    assert host["ReadonlyRootfs"] and not host["Privileged"] and "ALL" in host["CapDrop"]
+    assert not host["PortBindings"] and not host["CapAdd"]
+    assert set(state["NetworkSettings"]["Networks"]) == {stack.network}
+    assert all(not mount["RW"] for mount in state["Mounts"] if mount["Type"] != "tmpfs")
 
 
 def reads(stack, client, db):

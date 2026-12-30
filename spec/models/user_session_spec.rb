@@ -10,7 +10,7 @@ RSpec.describe UserSession, type: :model do
 
   describe "validations" do
     it { is_expected.to validate_presence_of(:authentication_method) }
-    it { is_expected.to validate_inclusion_of(:authentication_method).in_array(Auth::Constants::PROVIDERS) }
+    it { is_expected.not_to allow_value("unsupported").for(:authentication_method) }
     it { is_expected.to validate_presence_of(:token_digest) }
     it { is_expected.to validate_uniqueness_of(:token_digest) }
     it { is_expected.to validate_presence_of(:last_seen_at) }

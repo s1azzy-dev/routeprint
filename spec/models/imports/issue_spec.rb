@@ -10,7 +10,8 @@ RSpec.describe Imports::Issue, type: :model do
   describe "validations" do
     subject(:issue) { build(:imports_issue) }
 
-    it { is_expected.to validate_inclusion_of(:stage).in_array(described_class::STAGES) }
+    it { is_expected.to allow_value("match").for(:stage) }
+    it { is_expected.not_to allow_value("queued").for(:stage) }
     it { is_expected.to validate_presence_of(:code) }
     it { is_expected.to validate_presence_of(:message) }
 

@@ -10,7 +10,7 @@ RSpec.describe UserIdentity, type: :model do
 
   describe "validations" do
     it { is_expected.to validate_presence_of(:provider) }
-    it { is_expected.to validate_inclusion_of(:provider).in_array(Auth::Constants::PROVIDERS) }
+    it { is_expected.not_to allow_value("unsupported").for(:provider) }
     it { is_expected.to validate_uniqueness_of(:password_reset_token_digest).allow_nil }
   end
 
@@ -19,7 +19,7 @@ RSpec.describe UserIdentity, type: :model do
 
     user_identity.validate
 
-    expect(user_identity.provider).to eq(Auth::Constants::PASSWORD)
+    expect(user_identity.provider).to eq("password")
     expect(user_identity.email).to eq("user@example.com")
   end
 

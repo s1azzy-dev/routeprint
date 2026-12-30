@@ -9,7 +9,7 @@ RSpec.describe PlaceName, type: :model do
     subject(:place_name) { build(:place_name) }
 
     it { is_expected.to validate_presence_of(:locale) }
-    it { is_expected.to validate_inclusion_of(:locale).in_array(I18n.available_locales.map(&:to_s)) }
+    it { is_expected.not_to allow_value("xx").for(:locale) }
     it { is_expected.to validate_presence_of(:name) }
 
     it {

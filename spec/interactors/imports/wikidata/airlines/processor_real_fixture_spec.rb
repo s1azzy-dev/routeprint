@@ -26,13 +26,16 @@ RSpec.describe Imports::Wikidata::Airlines::Processor, type: :interactor do
   end
 
   it "processes a valid bounded page through parser, persistence, and canonical apply" do
-    capture_page(run:, item:, document: valid_document)
+    http = instance_double(Net::HTTP)
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    allow(Net::HTTP).to receive(:start).and_yield(http)
+    allow(http).to receive(:request).and_yield(response)
+    allow(response).to receive(:read_body).and_yield(valid_document.to_json)
 
     expect { result }.to change(Airline, :count).by(4)
       .and change(Imports::SourceRecord, :count).by(4)
       .and change(Imports::AirlineSourceLink, :count).by(4)
 
-    expect(result).to be_success
     expect(result.value!.fetch(:stats)).to include("processed_count" => 4, "succeeded_count" => 4, "issue_count" => 1)
     expect(run.issues.sole).to have_attributes(stage: "match", code: "designator_collision", severity: "warning")
     expect(Airline.find_by!(name: "Union of Burma Airways")).to have_attributes(review_status: "approved", operational_status: "inactive")
@@ -145,7 +148,7 @@ RSpec.describe Imports::Wikidata::Airlines::Processor, type: :interactor do
   private
 
   def result
-    @result ||= described_class.call(input: { run:, item: })
+    @result ||= Imports::SourceProcessor.call(input: { run:, item: })
   end
 
   def valid_document

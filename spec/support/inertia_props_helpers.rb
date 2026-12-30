@@ -6,6 +6,17 @@ module InertiaPropsHelpers
     expect(response.body).to include('type="module"')
   end
 
+  def nested_keys(value)
+    case value
+    when Hash
+      value.flat_map { |key, nested_value| [ key.to_s, *nested_keys(nested_value) ] }
+    when Array
+      value.flat_map { |nested_value| nested_keys(nested_value) }
+    else
+      []
+    end
+  end
+
   def sensitive_prop_keys
     %w[
       booking_reference

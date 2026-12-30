@@ -36,27 +36,36 @@ RSpec.describe "Private manual flights", type: :request do
     expect(inertia.props[:savedFlight]).to be_nil
   end
 
-  it "returns indistinguishable not-found responses for foreign records" do
-    flight = create(:travel_segment)
-    authenticate_member(create(:user, role: "admin"))
-    get "/flights/#{flight.id}"
-    expect(response).to have_http_status(:not_found)
-    patch "/flights/#{flight.id}", params: { flight: attributes }
-    expect(response).to have_http_status(:not_found)
-    delete "/flights/#{flight.id}", params: { confirmed: true }
-    expect(response).to have_http_status(:not_found)
+  %w[admin member].each do |role|
+    it "hides foreign flights and prevents changes by a #{role}" do
+      flight = create(:travel_segment)
+      authenticate_member(create(:user, role:))
+      path = flight_path(flight)
+      get path
+      expect(response).to have_http_status(:not_found)
+      expect do
+        patch path, params: { flight: attributes.merge(flight_number: "AB1") }
+      end.not_to change { [ flight.reload.attributes, flight.flight_detail.attributes ] }
+      expect(response).to have_http_status(:not_found)
+      expect { delete path, params: { confirmed: true } }
+        .not_to change { [ flight.reload.attributes, flight.flight_detail.attributes ] }
+      expect(response).to have_http_status(:not_found)
+    end
   end
 
-  it "renders bounded history with private display props and stable ordering" do
+  it "paginates only owned flights by descending date and breaks ties by descending ID" do
     shared = { user:, departure_place: create(:airport).place, arrival_place: create(:airport).place }
-    create_list(:travel_segment, 26, **shared)
-    create(:travel_segment)
+    latest = create(:travel_segment, **shared, departure_date: "2020-06-02")
+    ids = create_list(:travel_segment, 25, **shared, departure_date: "2020-06-01").map(&:id).sort.reverse
+    create(:travel_segment, departure_date: "2020-06-03")
     authenticate_member(user)
-    get "/flights"
+    get flights_path
     expect(inertia.component).to eq("Flights/Index")
     expect(inertia.props.dig(:urls, :new)).to eq(root_path)
-    expect(inertia.props[:flights].size).to eq(25)
-    expect(inertia.props[:pagination][:nextUrl]).to be_present
+    expect(inertia.props[:flights].pluck(:id)).to eq([ latest.id, *ids.first(24) ])
+    get inertia.props.dig(:pagination, :nextUrl)
+    expect(inertia.props[:flights].pluck(:id)).to eq([ ids.last ])
+    expect(inertia.props.dig(:pagination, :nextUrl)).to be_nil
   end
 
   it "keeps display queries bounded as a page grows" do

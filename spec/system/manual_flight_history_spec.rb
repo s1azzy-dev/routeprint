@@ -1,54 +1,69 @@
 require "rails_helper"
 
-RSpec.describe "Manual flight runtime documents", type: :system do
-  let(:user) { create(:user) }
-  let(:entry) do
-    { departure_place_id: create(:airport).place_id, arrival_place_id: create(:airport).place_id,
-      departure_date: "2020-06-01", creation_request_key: SecureRandom.uuid }
-  end
+RSpec.describe "Manual flight history", type: :system do
+  let(:identity) { create(:user_identity) }
+  let(:flights) { identity.user.travel_segments }
 
   before do
-    raw = SecureRandom.urlsafe_base64(48)
-    create(:user_session, user:, token_digest: UserSession.digest_token(raw))
-    request = ActionDispatch::Request.new(Rails.application.env_config)
-    jar = ActionDispatch::Cookies::CookieJar.build(request, {})
-    jar.signed[:user_session_token] = raw
-    page.driver.browser.set_cookie("user_session_token=#{jar[:user_session_token]}")
+    create(:airport, place: create(:place, name: "Heathrow"), iata_code: "LHR")
+    create(:airport, place: create(:place, name: "Gatwick"), iata_code: "LGW", icao_code: "EGKK")
   end
 
-  it "serves the date-only creation, edit, detail and deletion journey" do
-    visit new_flight_path
-    expect(document[:component]).to eq("Home/Show")
-    page.driver.submit(:post, flights_path, { flight: entry })
-    expect(document).to include(component: "Home/Show", props: include(flightRoutes: [ include(count: 1) ]))
-    expect(document.dig(:props, :flightForm, :values, :departure_place_id)).to eq("")
-    expect(user.travel_segments.sole.departure_local_at).to be_nil
-    edit_and_delete(user.travel_segments.sole)
-    expect(document[:component]).to eq("Flights/Index")
-    expect(user.travel_segments.count).to eq(0)
+  it "adds a date-only flight, edits it from history and confirms deletion" do
+    sign_in
+    submit_flight
+    expect(page).to have_text("Flight added successfully")
+    expect(page).to have_field("From", with: "")
+    expect(flights.sole.departure_local_at).to be_nil
+
+    click_link "My flights"
+    click_link "Heathrow → Gatwick"
+    edit_flight_number
+
+    click_button "Delete flight"
+    click_button "Yes, delete flight"
+    expect(page).to have_text("No flights yet")
+    expect(flights.count).to eq(0)
   end
 
-  it "renders a duplicate warning without persisting until confirmation" do
-    page.driver.submit(:post, flights_path, { flight: entry })
-    another = entry.merge(creation_request_key: SecureRandom.uuid)
-    page.driver.submit(:post, flights_path, { flight: another })
-    expect(document.dig(:props, :flightForm, :duplicates).size).to eq(1)
-    expect(user.travel_segments.count).to eq(1)
-    page.driver.submit(:post, flights_path, { flight: another.merge(confirmed_duplicate: true) })
-    expect(document[:component]).to eq("Home/Show")
-    expect(document.dig(:props, :flightRoutes, 0, :count)).to eq(2)
-    expect(user.travel_segments.count).to eq(2)
+  it "saves a second matching flight only after deliberate confirmation" do
+    sign_in
+    submit_flight
+    expect(page).to have_text("Flight added successfully")
+    submit_flight
+    expect(page).to have_text("A similar flight already exists")
+    expect(flights.count).to eq(1)
+    click_button "Save another flight"
+    expect(page).to have_no_button("Save another flight")
+    click_link "My flights"
+    expect(page).to have_link("Heathrow → Gatwick", count: 2)
+    expect(flights.count).to eq(2)
   end
 
-  def edit_and_delete(flight)
-    visit edit_flight_path(flight)
-    expect(document.dig(:props, :values, :departure_date)).to eq("2020-06-01")
-    page.driver.submit(:patch, flight_path(flight), { flight: entry.merge(flight_number: "AB1") })
-    expect(document.dig(:props, :flight, :flightNumber)).to eq("AB1")
-    page.driver.submit(:delete, flight_path(flight), { confirmed: true })
+  def sign_in
+    visit sign_in_path
+    fill_in "Email", with: identity.email
+    fill_in "Password", with: identity.password
+    click_button "Sign in"
+    expect(page).to have_link("My flights", href: flights_path)
   end
 
-  def document
-    JSON.parse(page.find("script[data-page]", visible: :all).text(:all), symbolize_names: true)
+  def submit_flight
+    fill_in "From", with: "LHR"
+    find('[role="option"]', text: "Heathrow").click
+    fill_in "To", with: "LGW"
+    find('[role="option"]', text: "Gatwick").click
+    # Type into Chrome's native month/day/year fields so React receives the change.
+    find_field("Departure date").send_keys("06012020", :tab)
+    click_button "Add", exact: true
+  end
+
+  def edit_flight_number
+    click_link "Edit"
+    expect(page).to have_field("Departure date", with: "2020-06-01")
+    fill_in "Flight number", with: "AB1"
+    click_button "Save flight"
+    expect(page).to have_text("AB1")
+    expect(flights.sole.flight_detail.flight_number).to eq("AB1")
   end
 end

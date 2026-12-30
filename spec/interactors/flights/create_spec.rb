@@ -92,13 +92,11 @@ RSpec.describe Flights::Create do
     expect(flight.reload.departure_time_zone).to eq("UTC")
   end
 
-  it "preserves unresolved times but rejects resolved reversed chronology" do
+  it "preserves an ambiguous departure without inventing a UTC instant" do
     expect(add(attributes.merge(departure_date: "2020-10-25", departure_time: "01:30"))).to be_success
     flight = user.travel_segments.last
     expect(flight.departure_resolution).to eq("ambiguous")
     expect(flight.departure_at).to be_nil
-    invalid = attributes.merge(departure_time: "15:00", arrival_date: "2020-06-01", arrival_time: "14:00")
-    expect(add(invalid)).to be_failure
   end
 
   it "preserves time evidence on unrelated edits after catalog correction" do

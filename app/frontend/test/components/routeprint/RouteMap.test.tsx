@@ -141,15 +141,21 @@ describe("RouteMap", () => {
     expect(mapInstance.addLayer).toHaveBeenCalledWith(
       expect.objectContaining({ type: "symbol" }),
     )
-    expect(mapInstance.addSource.mock.calls[0]?.[1]).toMatchObject({
-      promoteId: "routeId",
-    })
+    for (const id of ["flight-routes", "flight-route-counts"]) {
+      expect(mapInstance.addSource).toHaveBeenCalledWith(
+        id,
+        expect.objectContaining({ promoteId: "routeId" }),
+      )
+    }
     expect(mapInstance.fitBounds.mock.calls[0]?.[0][1][0]).toBeCloseTo(180.3)
 
-    const airportSource = { setData: vi.fn() }
-    mapInstance.getSource.mockImplementation((name: string) =>
-      name === "flight-airports" ? airportSource : source,
-    )
+    const sources = {
+      "flight-routes": { setData: vi.fn() },
+      "flight-airports": { setData: vi.fn() },
+      "flight-route-counts": { setData: vi.fn() },
+    }
+    const getSource = (id: keyof typeof sources) => sources[id]
+    mapInstance.getSource.mockImplementation(getSource)
     const changedRoute = {
       ...route,
       count: 3,
@@ -162,30 +168,43 @@ describe("RouteMap", () => {
         { geometry: { coordinates: changedRoute.to } },
       ],
     }
-    expect(airportSource.setData.mock.lastCall?.[0]).toMatchObject(
-      changedAirports,
-    )
-    const changedLabel = { features: [{ properties: { count: 3 } }] }
-    expect(source.setData.mock.lastCall?.[0]).toMatchObject(changedLabel)
+    const endpoints: unknown = expect.arrayContaining([
+      changedRoute.from,
+      changedRoute.to,
+    ])
+    const changedLines = {
+      features: [{ geometry: { type: "LineString", coordinates: endpoints } }],
+    }
+    const expected = {
+      "flight-routes": changedLines,
+      "flight-airports": changedAirports,
+      "flight-route-counts": { features: [{ properties: { count: 3 } }] },
+    }
+    for (const [id, data] of Object.entries(expected)) {
+      expect(
+        sources[id as keyof typeof sources].setData.mock.lastCall?.[0],
+      ).toMatchObject(data)
+    }
 
+    mapInstance.addSource.mockClear()
     mapInstance.getSource.mockReturnValue(undefined)
     eventHandlers.get("style.load")?.()
-    const airportCalls = mapInstance.addSource.mock.calls.filter(
-      ([id]) => id === "flight-airports",
-    )
-    expect(airportCalls).toHaveLength(2)
-    expect(airportCalls.at(-1)?.[1].data).toMatchObject(changedAirports)
-    const [name, options] = mapInstance.addSource.mock.lastCall ?? []
-    expect(name).toBe("flight-route-counts")
-    expect(options).toMatchObject({ data: changedLabel, promoteId: "routeId" })
+    for (const [id, data] of Object.entries(expected)) {
+      const restored = mapInstance.addSource.mock.calls.find(
+        ([key]) => key === id,
+      )
+      expect(restored?.[1].data).toMatchObject(data)
+    }
     expect(mapConstructor).toHaveBeenCalledOnce()
     expect(mapInstance.fitBounds).toHaveBeenCalledOnce()
 
-    mapInstance.getSource.mockReturnValue(source)
+    mapInstance.getSource.mockImplementation(getSource)
     rerender(<RouteMap routes={[]} />)
-    expect(source.setData).toHaveBeenLastCalledWith({
-      type: "FeatureCollection",
-      features: [],
-    })
+    for (const layer of Object.values(sources)) {
+      expect(layer.setData).toHaveBeenLastCalledWith({
+        type: "FeatureCollection",
+        features: [],
+      })
+    }
   })
 })

@@ -34,6 +34,7 @@ openspec-validate:
 
 harness-check:
 	bin/check-agent-harness
+	ruby ops/dbhub/check.rb
 
 # Containerized frontend targets.
 frontend-install:
@@ -131,7 +132,14 @@ agent-rubocop:
 agent-rubocop-fix:
 	$(APP) env RUBOCOP_CACHE_ROOT=/app/tmp/rubocop bin/rubocop -A --format simple --config /app/.rubocop.yml
 
-agent-ruby-test:
+.PHONY: test-assets e2e
+test-assets:
+	$(APP) bin/npm run frontend:build:test
+
+e2e: test-assets
+	$(MAKE) agent-rspec SPEC=spec/system
+
+agent-ruby-test: test-assets
 	$(APP) bash -lc "RAILS_ENV=test bin/rails db:prepare && ROUTEPRINT_SKIP_SIMPLECOV=1 RAILS_ENV=test bundle exec rspec"
 
 agent-rspec:
@@ -185,7 +193,7 @@ rubocop-check:
 rubocop-fix:
 	$(APP) env RUBOCOP_CACHE_ROOT=/app/tmp/rubocop bin/rubocop -A --format simple --config /app/.rubocop.yml
 
-ruby-test:
+ruby-test: test-assets
 	$(APP) bash -lc "RAILS_ENV=test bin/rails db:prepare && RAILS_ENV=test bundle exec rspec && ruby bin/check-critical-coverage"
 
 test: frontend-install
