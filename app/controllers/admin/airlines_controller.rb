@@ -19,18 +19,19 @@ module Admin
       airline = Airline.find(params[:id])
       return failed unless AirlinePolicy.new(current_user, airline).update?
 
-      result = if params[:decision] == "edit"
-        fields = params.permit(:name, :code, :country_code, :operational_status).to_h.symbolize_keys
-        CorrectAirline.call(input: fields.merge(airline:))
-      else
-        ReviewAirline.call(input: { actor: current_user, airline:, decision: params[:decision], target_id: params[:target_id] })
-      end
+      result = ModerateAirline.call(
+        input: { actor: current_user, airline:, decision: params[:decision], attributes: moderation_params }
+      )
       return failed unless result.success?
 
       redirect_to admin_airlines_path, notice: t("admin.moderation.saved"), status: :see_other
     end
 
     private
+
+    def moderation_params
+      params.permit(:name, :code, :country_code, :operational_status, :target_id).to_h.symbolize_keys
+    end
 
     def failed
       redirect_to admin_airlines_path, alert: t("admin.moderation.invalid"), status: :see_other

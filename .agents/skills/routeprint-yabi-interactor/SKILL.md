@@ -57,6 +57,9 @@ Do not scan every interactor or load unrelated ADRs by default.
     Use non-bang persistence and return validation failures with field errors.
     Handle exceptional races in the smallest owning step. Avoid method-level
     rescue in multi-step `call`. Keep fixed transition maps in named constants.
+11. When a single endpoint selects between independent use cases by a domain
+    decision, route through an interactor with injected handlers. Keep HTTP
+    parameter filtering, authorization and response handling in the controller.
 
 ## Procedure
 

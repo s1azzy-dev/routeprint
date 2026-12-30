@@ -9,8 +9,9 @@
   name fallbacks by membership ID.
 
 - Added administrator review of pending airlines, atomic flight relinking and
-  protected Wikidata import history and launch controls. Moderation rechecks
-  pending status under lock and reports stale decisions as invalid review status.
+  protected Wikidata import history and launch controls. A moderation interactor
+  routes corrections and final decisions. Both handlers recheck pending status
+  under lock and report stale decisions as invalid review status.
 - Clarified review rules for validation, policy boundaries and focused RSpec
   examples. The harness flags policy references in admin interactors.
 

@@ -59,6 +59,15 @@ RSpec.describe "Admin airline moderation", type: :request do
       expect(airline.reload).to have_attributes(review_status: "approved", reviewed_by: user, reviewed_at: be_present)
     end
 
+    context "with an unknown decision" do
+      let(:attributes) { { decision: "publish", name: "Unexpected" } }
+
+      it "rejects the decision without editing or reviewing the candidate" do
+        expect { review }.not_to change { airline.reload.attributes }
+        expect(flash[:alert]).to be_present
+      end
+    end
+
     context "with a rejection" do
       let(:attributes) { { decision: "reject" } }
 
