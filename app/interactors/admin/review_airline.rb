@@ -22,7 +22,8 @@ module Admin
       actor, airline, decision, target_id = input.values_at(:actor, :airline, :decision, :target_id)
 
       in_transaction do
-        yield lock_candidate(airline, actor)
+        airline.lock!
+        yield validate_review_status(airline)
         target = yield move_references(actor, airline, target_id) if decision == "merge"
         yield update_airline(airline, actor:, decision:, target:)
 
@@ -32,13 +33,10 @@ module Admin
 
     private
 
-    def lock_candidate(airline, actor)
-      return fail_with(code: :not_authorized) unless actor.active? && actor.admin?
-
-      airline.lock!
+    def validate_review_status(airline)
       return Success() if airline.pending_catalog?
 
-      fail_with(code: :not_authorized)
+      fail_with(code: :invalid_review_status)
     end
 
     def update_airline(airline, actor:, decision:, target:)

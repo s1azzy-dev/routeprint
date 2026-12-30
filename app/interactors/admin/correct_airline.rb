@@ -1,14 +1,13 @@
 module Admin
   # Corrects the current pending submission while preserving original evidence.
   #
-  # @example Admin::CorrectAirline.call(input: { actor:, airline:, name: "Jet", operational_status: "active" })
-  # @param input [Hash] reviewer, carrier and replacement candidate fields
+  # @example Admin::CorrectAirline.call(input: { airline:, name: "Jet", operational_status: "active" })
+  # @param input [Hash] carrier and replacement candidate fields
   class CorrectAirline < ApplicationInteractor
     option :input
 
     class ValidationContract < ApplicationContract
       params do
-        required(:actor).filled(type?: User)
         required(:airline).filled(type?: Airline)
         required(:name).filled(:string, max_size?: 160)
         required(:operational_status).filled(:string)
@@ -18,12 +17,13 @@ module Admin
     end
 
     def call
-      actor, airline, name, status = input.values_at(:actor, :airline, :name, :operational_status)
+      airline, name, status = input.values_at(:airline, :name, :operational_status)
       code = input[:code].to_s.strip.upcase.presence
       country_code = input[:country_code].to_s.strip.upcase.presence
 
       in_transaction do
-        yield lock_candidate(airline, actor)
+        airline.lock!
+        yield validate_review_status(airline)
         country = yield resolve_country(country_code)
         assignment = yield prepare_designator(airline, code)
         yield update_airline(airline, name:, status:, country:, code:)
@@ -35,13 +35,10 @@ module Admin
 
     private
 
-    def lock_candidate(airline, actor)
-      return fail_with(code: :not_authorized) unless actor.active? && actor.admin?
-
-      airline.lock!
+    def validate_review_status(airline)
       return Success() if airline.pending_catalog?
 
-      fail_with(code: :not_authorized)
+      fail_with(code: :invalid_review_status)
     end
 
     def resolve_country(code)
