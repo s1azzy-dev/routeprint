@@ -15,28 +15,54 @@ RSpec.describe Imports::Countries::ApplyCatalog, type: :interactor do
     create_name_record("ru", "Косово")
   end
 
-  it "attributes missing XP translations to Routeprint" do
-    create(:imports_source_record, source:, last_import_run: run, record_kind: "country", external_uid: "593722",
-      normalized_payload: { "code" => "XP", "name" => "Paracel Islands (disputed)", "continent_code" => "AS" })
-    expect(result).to be_success
-    expect(Country.find_by!(code: "XP").name_for(:ru)).to include("Парасельские")
-    expect(source.source_records.find_by!(external_uid: "ru:XP").raw_payload).to include("provider" => "routeprint", "membership_id" => "593722")
+  context "with XP in the country catalog" do
+    let(:membership_id) { "593722" }
+
+    before do
+      create(:imports_source_record, source:, last_import_run: run, record_kind: "country", external_uid: membership_id,
+        normalized_payload: { "code" => "XP", "name" => "Paracel Islands (disputed)", "continent_code" => "AS" })
+    end
+
+    it "attributes missing XP translations to Routeprint" do
+      expect(result).to be_success
+      expect(Country.find_by!(code: "XP").name_for(:ru)).to include("Парасельские")
+      expect(source.source_records.find_by!(external_uid: "ru:XP").raw_payload).to include("provider" => "routeprint", "membership_id" => "593722")
+    end
+
+    context "with a different membership ID" do
+      let(:membership_id) { "999" }
+
+      it "rejects an override based only on the code" do
+        expect(result.failure[:code]).to eq(:country_catalog_incomplete)
+        expect(source.source_records.where(external_uid: "ru:XP")).not_to exist
+      end
+    end
+
+    context "with an English provider translation" do
+      before do
+        create(:imports_source_record, source:, last_import_run: run, record_kind: "country_name", external_uid: "en:XP",
+          normalized_payload: { "code" => "XP", "locale" => "en", "name" => "Provider translation" })
+      end
+
+      it "retains the provider translation" do
+        expect(result).to be_success
+        expect(Country.find_by!(code: "XP").name_for(:en)).to eq("Provider translation")
+      end
+    end
   end
 
-  it "requires both the code and the membership ID for an override" do
-    create(:imports_source_record, source:, last_import_run: run, record_kind: "country", external_uid: "999",
-      normalized_payload: { "code" => "XP", "name" => "Other", "continent_code" => "AS" })
-    expect(result.failure[:code]).to eq(:country_catalog_incomplete)
-    expect(source.source_records.where(external_uid: "ru:XP")).not_to exist
-  end
+  context "when a localized name is invalid" do
+    before do
+      source.source_records.find_by!(external_uid: "ru:XK").update!(normalized_payload: { "code" => "XK", "locale" => "ru", "name" => " " })
+    end
 
-  it "retains provider translations when a fallback exists" do
-    create(:imports_source_record, source:, last_import_run: run, record_kind: "country", external_uid: "593722",
-      normalized_payload: { "code" => "XP", "name" => "Paracel Islands", "continent_code" => "AS" })
-    create(:imports_source_record, source:, last_import_run: run, record_kind: "country_name", external_uid: "en:XP",
-      normalized_payload: { "code" => "XP", "locale" => "en", "name" => "Provider translation" })
-    expect(result).to be_success
-    expect(Country.find_by!(code: "XP").name_for(:en)).to eq("Provider translation")
+    it "rolls back countries, names and provenance" do
+      expect(result.failure[:code]).to eq(:validation_error)
+      expect(Country).not_to exist
+      expect(CountryName).not_to exist
+      expect(Imports::CountrySourceLink).not_to exist
+      expect(source.source_records.where(status: "applied")).not_to exist
+    end
   end
 
   it "applies a complete package and records explicit provenance" do

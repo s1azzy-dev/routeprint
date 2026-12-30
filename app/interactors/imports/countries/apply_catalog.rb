@@ -19,24 +19,18 @@ module Imports
       end
 
       def call
-        run = yield find_run
+        run = yield find_run(input.fetch(:run_id))
         countries = country_records(run)
         names = country_name_records(run)
-        countries.each do |country|
-          code = country.normalized_payload.fetch("code")
-          override = OVERRIDES[code]
-          next unless override && override.fetch("membership_id") == country.external_uid
-
-          yield supplement_names(run, names, code, override)
-        end
+        yield apply_overrides(run, countries, names)
         yield validate_names(countries:, names:)
         apply(countries:, names:)
       end
 
       private
 
-      def find_run
-        run = Imports::Run.find_by(id: input.fetch(:run_id), source: Imports::Source.find_by(key: source_key))
+      def find_run(run_id)
+        run = Imports::Run.find_by(id: run_id, source: Imports::Source.find_by(key: source_key))
         return Success(run) if run
 
         fail_with(code: :country_catalog_run_not_found, errors: { run_id: [ "not found" ] })
@@ -51,6 +45,17 @@ module Imports
           payload = record.normalized_payload
           [ payload.fetch("code"), payload.fetch("locale") ]
         end
+      end
+
+      def apply_overrides(run, countries, names)
+        countries.each do |country|
+          code = country.normalized_payload.fetch("code")
+          override = OVERRIDES[code]
+          next unless override && override.fetch("membership_id") == country.external_uid
+
+          yield supplement_names(run, names, code, override)
+        end
+        Success()
       end
 
       def supplement_names(run, names, code, override)
@@ -81,43 +86,47 @@ module Imports
       end
 
       def apply(countries:, names:)
-        applied_count = 0
-
-        ApplicationRecord.transaction do
-          countries.each do |country_record|
-            payload = country_record.normalized_payload.to_h
-            country = Country.find_or_initialize_by(code: payload.fetch("code"))
-            country.assign_attributes(name: payload.fetch("name"), continent_code: payload.fetch("continent_code"))
-            country.save!
-            link_country(country_record, country)
-
-            I18n.available_locales.map(&:to_s).each do |locale|
-              name_record = names.fetch([ country.code, locale ])
-              country_name = country.country_names.find_or_initialize_by(locale:)
-              country_name.name = name_record.normalized_payload.fetch("name")
-              country_name.save!
-              link_country_name(name_record, country_name)
-              name_record.update!(status: "applied")
-            end
-
-            country_record.update!(status: "applied")
-            applied_count += 1
+        in_transaction do
+          countries.each do |record|
+            country = yield apply_country(record)
+            yield apply_names(country, names)
+            yield mark_applied(record)
           end
+
+          Success(applied: true, country_count: countries.size)
         end
-
-        Success(applied: true, country_count: applied_count)
-      rescue ActiveRecord::RecordInvalid => error
-        fail_with(code: :validation_error, errors: error.record.errors.to_hash)
       end
 
-      def link_country(source_record, country)
-        link = source_record.country_source_link || source_record.build_country_source_link
-        link.update!(country:, matched_at: Time.current)
+      def apply_country(record)
+        payload = record.normalized_payload
+        country = Country.find_or_initialize_by(code: payload.fetch("code"))
+        yield persist(country, name: payload.fetch("name"), continent_code: payload.fetch("continent_code"))
+        link = record.country_source_link || record.build_country_source_link
+        yield persist(link, country:, matched_at: Time.current)
+
+        Success(country)
       end
 
-      def link_country_name(source_record, country_name)
-        link = source_record.country_name_source_link || source_record.build_country_name_source_link
-        link.update!(country_name:, matched_at: Time.current)
+      def apply_names(country, names)
+        I18n.available_locales.map(&:to_s).each do |locale|
+          record = names.fetch([ country.code, locale ])
+          country_name = country.country_names.find_or_initialize_by(locale:)
+          yield persist(country_name, name: record.normalized_payload.fetch("name"))
+          link = record.country_name_source_link || record.build_country_name_source_link
+          yield persist(link, country_name:, matched_at: Time.current)
+          yield mark_applied(record)
+        end
+        Success()
+      end
+
+      def mark_applied(record)
+        persist(record, status: "applied")
+      end
+
+      def persist(record, attributes)
+        return Success() if record.update(attributes)
+
+        fail_with(code: :validation_error, errors: record.errors.to_hash)
       end
 
       def source_key

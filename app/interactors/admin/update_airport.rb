@@ -21,29 +21,38 @@ module Admin
       airport = input.fetch(:airport)
       attributes = input.fetch(:attributes).symbolize_keys
 
-      ApplicationRecord.transaction do
-        airport.place.assign_attributes(attributes.slice(*PLACE_ATTRIBUTES))
-        resolve_country!(airport.place, attributes[:country_code]) if attributes.key?(:country_code)
-        airport.assign_attributes(attributes.slice(*AIRPORT_ATTRIBUTES))
-        airport.place.save!
-        airport.save!
-      end
+      in_transaction do
+        yield resolve_country(airport.place, attributes[:country_code]) if attributes.key?(:country_code)
+        yield update_place(airport.place, attributes)
+        yield update_airport(airport, attributes)
 
-      Success(airport:)
-    rescue ActiveRecord::RecordInvalid => error
-      fail_with(code: :validation_error, errors: error.record.errors.to_hash)
+        Success(airport:)
+      end
     end
 
     private
 
-    def resolve_country!(place, code)
+    def resolve_country(place, code)
       country = Country.find_by(code:)
       if country
         place.country = country
-      else
-        place.errors.add(:country_code, :invalid)
-        raise ActiveRecord::RecordInvalid, place
+        return Success()
       end
+
+      place.errors.add(:country_code, :invalid)
+      fail_with(code: :validation_error, errors: place.errors.to_hash)
+    end
+
+    def update_place(place, attributes)
+      return Success() if place.update(attributes.slice(*PLACE_ATTRIBUTES))
+
+      fail_with(code: :validation_error, errors: place.errors.to_hash)
+    end
+
+    def update_airport(airport, attributes)
+      return Success() if airport.update(attributes.slice(*AIRPORT_ATTRIBUTES))
+
+      fail_with(code: :validation_error, errors: airport.errors.to_hash)
     end
   end
 end

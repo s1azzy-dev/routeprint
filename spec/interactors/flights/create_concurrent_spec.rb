@@ -3,30 +3,31 @@ require "rails_helper"
 RSpec.describe Flights::Create, :concurrent do
   self.use_transactional_tests = false
 
-  let(:country) { create(:country) }
+  subject(:results) { concurrent_results(user:, attributes:) }
 
-  def race_records
-    user = create(:user)
-    origin = create(:airport, place: create(:place, country:)).place
-    destination = create(:airport, place: create(:place, country:)).place
-    airline = create(:airline, :approved)
-    attributes = { departure_place_id: origin.id, arrival_place_id: destination.id,
+  let(:country) { create(:country) }
+  let(:user) { create(:user) }
+  let(:origin) { create(:airport, place: create(:place, country:)).place }
+  let(:destination) { create(:airport, place: create(:place, country:)).place }
+  let(:airline) { create(:airline, :approved) }
+  let(:attributes) do
+    { departure_place_id: origin.id, arrival_place_id: destination.id,
       departure_date: "2020-06-01", creation_request_key: SecureRandom.uuid, marketing_airline_id: airline.id }
-    [ user, origin, destination, airline, attributes ]
+  end
+
+  after do
+    user.travel_segments.find_each(&:destroy!)
+    user.reload.destroy!
+    origin.destroy!
+    destination.destroy!
+    airline.reload.destroy!
+    country.destroy!
   end
 
   it "commits one flight for concurrent submissions of one form" do
-    user, origin, destination, airline, attributes = race_records
-    results = concurrent_results(user:, attributes:)
     expect(results).to all(be_success)
     expect(results.map { |result| result.value![:flight].id }.uniq.size).to eq(1)
     expect(user.travel_segments.count).to eq(1)
-  ensure
-    TravelSegment.where(user_id: user.id).find_each(&:destroy!) if user
-    user&.reload&.destroy!
-    [ origin, destination ].compact.each(&:destroy!)
-    airline&.reload&.destroy!
-    country.destroy!
   end
 
   def concurrent_results(user:, attributes:)

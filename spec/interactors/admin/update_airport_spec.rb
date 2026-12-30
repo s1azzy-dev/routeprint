@@ -33,20 +33,25 @@ RSpec.describe Admin::UpdateAirport, type: :interactor do
     expect(airport.reload.attributes).to eq(original_airport)
   end
 
-  it "updates the linked country and normalized code together" do
-    target = create(:country, code: "FR")
-    attributes[:country_code] = " fr "
+  context "with a different country code" do
+    let!(:target) { create(:country, code: "FR") }
 
-    expect(result).to be_success
-    expect(airport.place.reload).to have_attributes(country: target, country_code: "FR")
+    before { attributes[:country_code] = " fr " }
+
+    it "updates the linked country and normalized code together" do
+      expect(result).to be_success
+      expect(airport.place.reload).to have_attributes(country: target, country_code: "FR")
+    end
   end
 
-  it "rejects an unknown country without changing the place or airport" do
-    attributes[:country_code] = "ZZ"
+  context "with an unknown country" do
+    before { attributes[:country_code] = "ZZ" }
 
-    expect(result.failure[:errors]).to have_key(:country_code)
-    expect(airport.reload.operational_status).to eq("active")
-    expect(airport.place.reload.country_code).to eq("GB")
+    it "rejects the request without changing the place or airport" do
+      expect(result.failure[:errors]).to have_key(:country_code)
+      expect(airport.reload.operational_status).to eq("active")
+      expect(airport.place.reload.country_code).to eq("GB")
+    end
   end
 
   it "preserves import provenance" do
