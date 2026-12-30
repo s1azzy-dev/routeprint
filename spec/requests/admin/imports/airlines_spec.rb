@@ -80,11 +80,20 @@ RSpec.describe "Admin airline imports", type: :request do
       expect(flash[:alert]).to be_present
     end
 
-    it "blocks missing and disabled sources" do
-      airline_source.update!(enabled: false)
-      expect { post admin_imports_airlines_path }.not_to change(Imports::Run, :count)
-      airline_source.destroy!
-      expect { post admin_imports_airlines_path }.not_to change(Imports::Run, :count)
+    context "with a disabled source" do
+      before { airline_source.update!(enabled: false) }
+
+      it "blocks the start" do
+        expect { post admin_imports_airlines_path }.not_to change(Imports::Run, :count)
+      end
+    end
+
+    context "with a missing source" do
+      before { airline_source.destroy! }
+
+      it "blocks the start" do
+        expect { post admin_imports_airlines_path }.not_to change(Imports::Run, :count)
+      end
     end
 
     it "starts one catalog run for the current administrator" do

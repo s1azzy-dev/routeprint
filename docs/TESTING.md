@@ -23,6 +23,12 @@ need a real fixture through parsing, matching, persistence and domain apply.
 
 ## Write the scenario
 
+For RSpec policies and interactors, name the operation with `subject`, define
+inputs with `let`, and put required setup in the narrowest `before` or `let!`.
+Use `context` for different actors, states and failure conditions. Keep each
+`it` focused on one action and its related outcomes. A second independent
+action or a new actor usually starts a separate example.
+
 Make relevant inputs explicit. Arrange, act once, then assert related outcomes
 together. Repeat the action to prove idempotency. Keep setup local and
 avoid hidden factory defaults or shared hooks that determine the result.

@@ -46,6 +46,13 @@ Do not scan every interactor or load unrelated ADRs by default.
 8. Document every interactor class with concise YARD: purpose, example call,
    and arguments. Document other public methods, but do not repeat the class
    documentation above the interactor's single `call` method.
+9. Keep Pundit policies at the controller boundary. Use model predicates for
+   lifecycle conditions and recheck mutable state under the transaction lock.
+   Preserve required actor and ownership checks in the use case.
+10. Put input constraints in the contract and business checks in named steps.
+    Use non-bang persistence and return validation failures with field errors.
+    Handle exceptional races in the smallest owning step. Avoid method-level
+    rescue in multi-step `call`. Keep fixed transition maps in named constants.
 
 ## Procedure
 
@@ -131,6 +138,8 @@ For convention changes run `make harness-check` and
 - Does the first failure stop later stages?
 - Are values passed explicitly instead of read from hidden state?
 - Are nested interactors injected through `option`?
+- Are policies outside interactors and state checks safe under concurrent edits?
+- Does each expected failure return field errors without exception-driven validation?
 - Are rescues narrow and failures observable?
 - Was complexity added only for a demonstrated requirement?
 - Do YARD and tests describe the public boundary without duplicating internals?

@@ -7,80 +7,142 @@ RSpec.describe "Admin airline moderation", type: :request do
   let(:user) { create(:user, role:) }
   let(:role) { "admin" }
   let!(:session) { create(:user_session, user:, token_digest: UserSession.digest_token(raw_token)) }
-
   let!(:airline) { create(:airline) }
 
   before { set_session_cookie(raw_token) }
 
-  it "shows pending evidence and approved matches without account details" do
-    create(:airline_submission, airline:, submitted_by_user: user)
-    target = create(:airline, :approved, name: airline.name)
-    get admin_airlines_path
-    expect(inertia.props[:rows]).to contain_exactly(hash_including(id: airline.id,
-      submission: hash_including(name: airline.name, userId: user.id),
-      matches: include(hash_including(id: target.id))))
-    expect(inertia.props[:rows].sole[:submission].keys).to match_array(%w[name code country userId created])
-  end
+  describe "GET /admin/airlines" do
+    subject(:open_queue) { get admin_airlines_path }
 
-  it "only exposes the newest page" do
-    create_list(:airline, 25)
-    get admin_airlines_path
-    expect(inertia.props[:rows].size).to eq(25)
-    expect(inertia.props[:rows].pluck(:id)).not_to include(airline.id)
-  end
+    context "with a submitted candidate" do
+      let!(:target) { create(:airline, :approved, name: airline.name) }
 
-  it "corrects a submission without changing the audit" do
-    evidence = create(:airline_submission, airline:)
-    patch admin_airline_path(airline), params: { decision: "edit", name: "New", code: "BA", operational_status: "active" }
-    expect(airline.reload.name).to eq("New")
-    expect(airline.designators.sole.code).to eq("BA")
-    expect(evidence.reload.submitted_name).not_to eq("New")
-  end
+      before { create(:airline_submission, airline:, submitted_by_user: user) }
 
-  it "rejects malformed corrections atomically" do
-    patch admin_airline_path(airline), params: { decision: "edit", name: "New", code: "B!", operational_status: "active" }
-    expect(airline.reload.name).not_to eq("New")
-    expect(flash[:alert]).to be_present
-  end
+      it "shows pending evidence and approved matches without account details" do
+        open_queue
+        row = inertia.props[:rows].sole
+        expect(row[:id]).to eq(airline.id)
+        expect(row[:matches]).to include(hash_including(id: target.id))
+        expect(row[:submission]).to include(name: airline.name, userId: user.id)
+        expect(row[:submission].keys).to match_array(%w[name code country userId created])
+      end
+    end
 
-  %w[approve reject].each do |decision|
-    it "audits #{decision}" do
-      patch admin_airline_path(airline), params: { decision: }
-      expect(airline.reload).to have_attributes(review_status: decision == "approve" ? "approved" : "rejected",
-        reviewed_by: user, reviewed_at: be_present)
+    context "with more than one page" do
+      before { create_list(:airline, 25) }
+
+      it "only exposes the newest page" do
+        open_queue
+        expect(inertia.props[:rows].size).to eq(25)
+        expect(inertia.props[:rows].pluck(:id)).not_to include(airline.id)
+      end
+    end
+
+    context "when the user is a member" do
+      let(:role) { "member" }
+
+      it "denies access" do
+        open_queue
+        expect(response).to redirect_to(root_path)
+      end
     end
   end
 
-  it "moves both references to the approved target" do
-    detail = create(:travel_segment).flight_detail
-    detail.update!(marketing_airline: airline, operating_airline: airline)
-    target = create(:airline, :approved)
-    patch admin_airline_path(airline), params: { decision: "merge", target_id: target.id }
-    expect(airline.reload).to have_attributes(review_status: "merged", merged_into: target)
-    expect(detail.reload).to have_attributes(marketing_airline: target, operating_airline: target)
-  end
+  describe "PATCH /admin/airlines/:id" do
+    subject(:review) { patch admin_airline_path(airline), params: attributes }
 
-  it "refuses a pending target and a system source" do
-    patch admin_airline_path(airline), params: { decision: "merge", target_id: create(:airline).id }
-    expect(airline.reload.review_status).to eq("pending")
-    system = create(:airline, :system_placeholder)
-    patch admin_airline_path(system), params: { decision: "reject" }
-    expect(system.reload.review_status).to eq("approved")
-  end
+    let(:attributes) { { decision: "approve" } }
 
-  it "denies guests" do
-    cookies[:user_session_token] = ""
-    patch admin_airline_path(airline), params: { decision: "approve" }
-    expect(response).to redirect_to(sign_in_path)
-    expect(airline.reload.review_status).to eq("pending")
-  end
+    it "audits approval" do
+      review
+      expect(airline.reload).to have_attributes(review_status: "approved", reviewed_by: user, reviewed_at: be_present)
+    end
 
-  it "denies members" do
-    user.update!(role: "member")
-    get admin_airlines_path
-    expect(response).to redirect_to(root_path)
-    patch admin_airline_path(airline), params: { decision: "approve" }
-    expect(airline.reload.review_status).to eq("pending")
+    context "with a rejection" do
+      let(:attributes) { { decision: "reject" } }
+
+      it "audits rejection" do
+        review
+        expect(airline.reload).to have_attributes(review_status: "rejected", reviewed_by: user, reviewed_at: be_present)
+      end
+    end
+
+    context "with a correction" do
+      let(:attributes) { { decision: "edit", name: "New", code: "BA", operational_status: "active" } }
+      let!(:evidence) { create(:airline_submission, airline:) }
+
+      it "corrects a submission without changing the audit" do
+        review
+        expect(airline.reload.name).to eq("New")
+        expect(airline.designators.sole.code).to eq("BA")
+        expect(evidence.reload.submitted_name).not_to eq("New")
+      end
+    end
+
+    context "with a malformed designator" do
+      let(:attributes) { { decision: "edit", name: "New", code: "B!", operational_status: "active" } }
+
+      it "rejects the correction atomically" do
+        expect { review }.not_to change { airline.reload.name }
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "with a merge" do
+      let(:attributes) { { decision: "merge", target_id: target.id } }
+      let(:target) { create(:airline, :approved) }
+      let(:detail) { create(:travel_segment).flight_detail }
+
+      before { detail.update!(marketing_airline: airline, operating_airline: airline) }
+
+      it "moves both references to the approved target" do
+        review
+        expect(airline.reload).to have_attributes(review_status: "merged", merged_into: target)
+        expect(detail.reload).to have_attributes(marketing_airline: target, operating_airline: target)
+      end
+    end
+
+    context "with a pending target" do
+      let(:target) { create(:airline) }
+      let(:attributes) { { decision: "merge", target_id: target.id } }
+      let(:detail) { create(:travel_segment).flight_detail }
+
+      before { detail.update!(marketing_airline: airline, operating_airline: airline) }
+
+      it "keeps the original carrier" do
+        expect { review }.not_to change { airline.reload.review_status }
+        expect(detail.reload).to have_attributes(marketing_airline: airline, operating_airline: airline)
+      end
+    end
+
+    context "with the system airline" do
+      let(:airline) { create(:airline, :system_placeholder) }
+      let(:attributes) { { decision: "reject" } }
+
+      it "refuses rejection" do
+        expect { review }.not_to change { airline.reload.review_status }
+        expect(flash[:alert]).to be_present
+      end
+    end
+
+    context "without a session" do
+      before { cookies[:user_session_token] = "" }
+
+      it "denies guests" do
+        expect { review }.not_to change { airline.reload.review_status }
+        expect(response).to redirect_to(sign_in_path)
+      end
+    end
+
+    context "when the user is a member" do
+      let(:role) { "member" }
+
+      it "denies members" do
+        expect { review }.not_to change { airline.reload.review_status }
+        expect(response).to redirect_to(root_path)
+      end
+    end
   end
 
   private

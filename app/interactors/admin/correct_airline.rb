@@ -21,33 +21,64 @@ module Admin
       actor, airline, name, status = input.values_at(:actor, :airline, :name, :operational_status)
       code = input[:code].to_s.strip.upcase.presence
       country_code = input[:country_code].to_s.strip.upcase.presence
-      country = Country.find_by(code: country_code) if country_code
-      return fail_with(code: :invalid_country) if country_code && !country
 
       in_transaction do
-        airline.lock!
-        return fail_with(code: :not_authorized) unless actor.active? && AirlinePolicy.new(actor, airline).update?
+        yield lock_candidate(airline, actor)
+        country = yield resolve_country(country_code)
+        assignment = yield prepare_designator(airline, code)
+        yield update_airline(airline, name:, status:, country:, code:)
+        yield save_designator(assignment, code)
 
-        fingerprint = Airline.pending_fingerprint(name: name.squish, code:, country:)
-        airline.update!(name:, country:, operational_status: status, pending_fingerprint: fingerprint)
-        replace_code(airline, code)
         Success(airline:)
       end
-    rescue ActiveRecord::RecordInvalid => error
-      fail_with(code: :validation_error, errors: error.record.errors.to_hash)
-    rescue ActiveRecord::RecordNotUnique
-      fail_with(code: :duplicate_candidate)
     end
 
     private
 
-    def replace_code(airline, code)
+    def lock_candidate(airline, actor)
+      return fail_with(code: :not_authorized) unless actor.active? && actor.admin?
+
+      airline.lock!
+      return Success() if airline.pending_catalog?
+
+      fail_with(code: :not_authorized)
+    end
+
+    def resolve_country(code)
+      return Success(nil) unless code
+
+      country = Country.find_by(code:)
+      return Success(country) if country
+
+      fail_with(code: :invalid_country)
+    end
+
+    def prepare_designator(airline, code)
       assignment = airline.designators.first
-      if code
-        (assignment || airline.designators.build).update!(system: code.length == 2 ? "iata" : "icao", code:)
-      else
-        assignment&.destroy!
-      end
+      return Success(assignment) unless code
+
+      assignment ||= airline.designators.build
+      assignment.assign_attributes(system: code.length == 2 ? "iata" : "icao", code:)
+      return Success(assignment) if assignment.valid?
+
+      fail_with(code: :validation_error, errors: assignment.errors.to_hash)
+    end
+
+    def update_airline(airline, name:, status:, country:, code:)
+      fingerprint = Airline.pending_fingerprint(name: name.squish, code:, country:)
+      return Success() if airline.update(name:, country:, operational_status: status, pending_fingerprint: fingerprint)
+
+      fail_with(code: :validation_error, errors: airline.errors.to_hash)
+    rescue ActiveRecord::RecordNotUnique
+      fail_with(code: :duplicate_candidate)
+    end
+
+    def save_designator(assignment, code)
+      return Success() unless assignment
+      saved = code ? assignment.save : assignment.destroy
+      return Success() if saved
+
+      fail_with(code: :validation_error, errors: assignment.errors.to_hash)
     end
   end
 end

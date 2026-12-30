@@ -141,6 +141,14 @@ def check_interactor_calls(root, errors)
     next unless code.include?("< ApplicationInteractor")
 
     tokens = Ripper.lex(code).reject { |_, kind,| %i[on_sp on_ignored_nl on_comment].include?(kind) }
+    if path.relative_path_from(root).to_s.start_with?("app/interactors/admin/")
+      tokens.each do |position, kind, value|
+        next unless kind == :on_const && value.end_with?("Policy")
+
+        errors << "#{path.relative_path_from(root)}:#{position.first}: authorize with #{value} in the controller"
+      end
+    end
+
     tokens.each_cons(3) do |receiver, dot, method|
       next unless receiver[1] == :on_const && names.include?(receiver[2])
       next unless dot[2] == "." && method[2] == "call"
