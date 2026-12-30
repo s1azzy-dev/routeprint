@@ -21,58 +21,23 @@ If not already loaded:
 4. For Level 2–3 uncertainty, inspect active OpenSpec changes and the required
    capability or domain artifacts.
 
-Use a small context budget:
-
-```text
-Context budget: tiny | normal | broad
-Already loaded:
-Do not reload:
-Already checked:
-Skip now because:
-```
-
-Reuse fresh evidence from the active turn or compaction handoff unless the
-file, branch, dependency set, or requested proof changed.
+Reuse current evidence unless files, branch, dependencies or requested proof changed.
 
 ## Classify
 
-| Level | Use for | Route |
-| --- | --- | --- |
-| 0 | Docs, process, comments, formatting, harness-only maintenance | Fast Path; no OpenSpec |
-| 1 | Narrow copy, visual polish, obvious bug, contract-preserving refactor | Fast Path; no OpenSpec |
-| 2 | Meaningful behavior, interacting mechanisms, uncertain acceptance | Spec-driven change; OpenSpec |
-| 3 | Level 2 plus durable cross-cutting architecture | Spec-driven change plus ADR |
+Use the Fast Path levels and the Task Packet in `docs/DEVELOPMENT.md`.
+Keep Level 0–1 internal. For Level 2–3, emit the full packet.
+Name the observable change and the defect a new test would catch.
+For unchanged behavior, select existing checks. Consult `docs/TESTING.md`
+when deciding whether coverage is missing.
 
-Ask one focused question only when a wrong assumption would create product,
-security, data, schema, or architecture risk. Record a user opt-out of SDD or
-OpenSpec as a task-local exception.
-
-## Packet
-
-Keep Level 0–1 internal. For Level 2–3, emit:
-
-```text
-Task:
-Task type:
-SDD level: 2 | 3
-OpenSpec change: change-name
-ADR: none | required | path
-Behavior change: yes/no
-Risk class: low | medium | high
-Context budget: normal | broad
-Docs loaded:
-Neighboring files to inspect:
-Red test required: yes/no
-Approval required: yes/no
-Planned verification:
-Done condition:
-```
+Ask only about material product, security, data, schema or architecture risks.
+Keep SDD or OpenSpec opt-outs scoped to the current request.
 
 ## Route
 
 - Level 0: edit the owning source and run `git diff --check`.
-- Level 1: inspect neighbors, use the narrow gate, and add a red test only
-  when runtime behavior changes.
+- Level 1: follow the Fast Path and its selected gate.
 - Level 2: explore and confirm direction before `$openspec-propose`, then use
   `$openspec-apply-change` and `$openspec-verify-change`.
 - Level 3: follow Level 2 and promote only the confirmed architecture decision
@@ -86,11 +51,7 @@ a new change when intent changes or added work can ship independently.
 
 ## Approval
 
-Ask before adding dependencies or services, introducing architecture, changing
-auth/session/authorization/upload/secret behavior, adding database procedures
-or non-obvious constraints, destructive cleanup, or publishing.
-
-Hard stops from `AGENTS.md` and `docs/DEVELOPMENT.md` still apply.
+Apply the approval stops in `docs/DEVELOPMENT.md` and hard stops in `AGENTS.md`.
 
 ## Finish
 

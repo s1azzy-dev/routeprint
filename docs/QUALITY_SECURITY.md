@@ -1,6 +1,6 @@
 # Quality and Security
 
-This document owns security baseline, testing policy, risk checks, and CI/merge
+This document owns security baseline, coverage, risk checks, and CI/merge
 gates. Workflow, commands, and permission routing live in
 `docs/DEVELOPMENT.md`. Product and architecture boundaries live in
 `docs/FOUNDATIONS.md`.
@@ -98,32 +98,8 @@ Use this matrix to decide what must be proved for security-sensitive changes.
 
 ## Testing Policy
 
-Default stance:
-
-- Integration-first with real PostgreSQL/PostGIS.
-- Avoid mocks/stubs for app internals without a strong reason.
-- Mocks/stubs are acceptable mainly at external I/O boundaries.
-- Injected collaborator doubles are acceptable in focused orchestration specs
-  when they prove ordering, fail-fast propagation, or explicit error handling.
-  Critical import pipelines must also have a real fixture test covering the
-  actual parser, persistence, matching, and domain-apply path without replacing
-  those internals.
-- Prefer request/system coverage for core user journeys.
-
-Application and CLI coverage:
-
-- `spec/models`
-- `spec/interactors`
-- `spec/policies`
-- `spec/requests`
-- `spec/system`
-- `app/frontend/test`
-- `spec/jobs`
-- `spec/configs`
-- `spec/bin`
-
-Repository checks run through `make harness-check`. The remaining
-`spec/tooling` checks cover DBHub isolation and interactor contracts.
+Use [Testing](TESTING.md) to design or review tests. See
+[Execution Loops](DEVELOPMENT.md#execution-loops) for TDD applicability.
 
 Coverage targets:
 

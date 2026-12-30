@@ -2,6 +2,9 @@
 
 ## 2026-12-30
 
+- Centralized [test design and review](docs/TESTING.md). Apply TDD only
+  when observable behavior changes.
+
 - Removed duplicate configuration and documentation assertions. Check
   runtime version alignment in the harness and exercise filtering, queue
   selection, persistence constraints and active import selection directly.

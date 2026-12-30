@@ -32,7 +32,7 @@ rules, or making cross-cutting decisions.
 | --- | --- |
 | Agent operating rules | `AGENTS.md`, `docs/DEVELOPMENT.md` |
 | Product/domain/database boundaries | `docs/FOUNDATIONS.md` |
-| Security/testing/merge gates | `docs/QUALITY_SECURITY.md` |
+| Security, coverage and merge gates | `docs/QUALITY_SECURITY.md` |
 | Spec-driven task levels and lifecycle | `docs/DEVELOPMENT.md` |
 | Token-efficient agent commands | `docs/DEVELOPMENT.md`, `Makefile` |
 | Current capability behavior | `openspec/specs/` |
@@ -95,19 +95,17 @@ workflow. Load only the routed skill plus the rows named by this map.
 
 ## Test Context
 
-| Test need | Read |
+Use [Testing](TESTING.md) for test design or review. Inspect one nearby
+example and only the setup, factories or fixtures it uses.
+
+| Observable outcome | Start with |
 | --- | --- |
-| Test framework setup | `spec/rails_helper.rb`, `spec/spec_helper.rb` |
-| Factory style | Relevant `spec/factories/*`, neighboring factory |
-| Request specs | Relevant file in `spec/requests/`, neighboring request spec |
-| System specs | Relevant file in `spec/system/`, neighboring system spec |
-| Interactor specs | Relevant file in `spec/interactors/`, neighboring namespace spec |
-| Model specs | Relevant file in `spec/models/`, matching model/factory |
-| Policy specs | `spec/support/pundit.rb`, relevant file in `spec/policies/` |
-| React component tests | Relevant file in `app/frontend/test/`, page/component source, `app/frontend/test/setup.ts` |
-| Job/mailer specs | Relevant file in `spec/jobs/` or `spec/mailers/` |
-| Tooling/bin specs | Relevant file in `spec/bin/`, `spec/tooling/`, `spec/lib/`, or `bin/check-agent-harness` |
-| External fixtures | Relevant file in `spec/fixtures/` only when the spec uses it |
+| HTTP, ownership, authorization | `spec/requests/`, `spec/policies/` |
+| Use case, database state, calculations | `spec/interactors/`, `spec/models/`, `spec/services/` |
+| Dispatch, delivery | Calling use case, `spec/jobs/`, `spec/mailers/` |
+| User interaction | `app/frontend/test/` for components, `spec/system/` for Rails journeys |
+| Runtime configuration, CLI | `spec/configs/`, `spec/bin/` |
+| Repository constraints | `bin/check-agent-harness`, `spec/tooling/` |
 
 ## Source of Truth
 
@@ -118,7 +116,7 @@ workflow. Load only the routed skill plus the rows named by this map.
 | Local DBHub access | `ops/dbhub/`, `docs/DEVELOPMENT.md` (Local DBHub access), `docs/QUALITY_SECURITY.md` (Local database tooling), ADR 0011 |
 | Workflow, permissions, verification | `docs/DEVELOPMENT.md` |
 | Product, architecture, domain, database boundaries | `docs/FOUNDATIONS.md` |
-| Security/testing/risk gates | `docs/QUALITY_SECURITY.md` |
+| Security, coverage and risk gates | `docs/QUALITY_SECURITY.md` |
 | Current feature intent and observable behavior | `openspec/specs/` |
 | Proposed feature changes, design, and tasks | `openspec/changes/` |
 | Known unimplemented work | `docs/TODO.md` |

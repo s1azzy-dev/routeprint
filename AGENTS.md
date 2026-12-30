@@ -2,9 +2,7 @@
 
 ## Purpose
 
-This is the always-loaded Codex control plane for Routeprint. Keep it short.
-Use it to choose the right source of truth, permission level, and verification
-path. Do not duplicate detailed project rules here.
+Keep this always-loaded map short. Load only relevant guidance.
 
 ## Source Map
 
@@ -13,14 +11,13 @@ path. Do not duplicate detailed project rules here.
 | Context loading by task area | `docs/CONTEXT_MAP.md` |
 | Agent workflow, commands, permissions, verification | `docs/DEVELOPMENT.md` |
 | Product scope, architecture, domain, database, PostGIS | `docs/FOUNDATIONS.md` |
-| Security, testing policy, CI and merge gates | `docs/QUALITY_SECURITY.md` |
+| Security, coverage and CI gates | `docs/QUALITY_SECURITY.md` |
 | Feature intent, acceptance behavior, active changes | `openspec/specs/`, `openspec/changes/` |
 | Known unimplemented work | `docs/TODO.md` |
 | Durable architecture decisions | `docs/adr/` |
 | Frontend design workflow and UI composition | `docs/frontend/DESIGN_GUIDE.md` |
 
-Load only the documents needed for the active task. Do not create extra feature
-docs unless explicitly requested.
+Create extra feature docs only on request.
 
 ## Always-On Rules
 
@@ -28,7 +25,8 @@ docs unless explicitly requested.
   the routed SDD skill only when level, risk, scope, or handoff requires it.
 - Inspect neighboring files before editing and follow the local pattern.
 - Read the related baseline spec before changing established behavior.
-- Behavior-changing work uses red test, minimal code, green test.
+- Use TDD only for observable behavior changes. For test design or review,
+  use `docs/TESTING.md` and check outcomes directly.
 - Keep MVP user-facing behavior flight-first.
 - Put business use cases in `app/interactors` as explicit, fail-fast `yabi`
   pipelines; use the routed project skill for the detailed style contract.
