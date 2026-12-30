@@ -145,6 +145,17 @@ def writes(stack, client, db):
     assert client.prompts == 1
     assert stack.sql("SELECT count(*) FROM place_names", db) == "0"
     client.approve = True
+    if db.endswith("test"):
+        # A concurrent Rails suite holds this shared lock for its lifetime.
+        with subprocess.Popen(["docker", *stack.base, "exec", "-T", "-u", "postgres", "db",
+                               "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", db],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as lock:
+            lock.stdin.write("SELECT pg_try_advisory_lock_shared(730041);\n")
+            lock.stdin.flush()
+            assert lock.stdout.readline().strip() == "t"
+            client.tool("apply_changes", preview(row), error=True)
+            assert stack.sql("SELECT count(*) FROM place_names", db) == "0"
+            lock.stdin.close()
     current = preview(row)
     client.tool("apply_changes", current)
     client.tool("apply_changes", current, error=True)

@@ -11,17 +11,19 @@ RSpec.describe Imports::Run, type: :model do
     it { is_expected.to have_many(:artifacts).class_name("Imports::Artifact").dependent(:restrict_with_exception) }
   end
 
-  describe "validations" do
-    subject(:run) { described_class.new(source: Imports::Source.new, mode: "full", status: "queued") }
-
-    it "defines the mode and status vocabularies" do
-      expect(described_class::MODES).to contain_exactly("full", "incremental", "replay", "retry")
-      expect(described_class::STATUSES).to contain_exactly("queued", "running", "succeeded", "partially_failed", "failed")
+  it "returns only queued and running runs across sources" do
+    queued = create(:imports_run)
+    running = create(:imports_run, source: create(:imports_source, key: "another_catalog"), status: "running")
+    %w[succeeded partially_failed failed].each do |status|
+      create(:imports_run, source: queued.source, status: status)
     end
+
+    expect(described_class.active).to contain_exactly(queued, running)
   end
 
-  it "exposes only queued and running runs as active" do
-    expect(described_class.active.to_sql).to include("queued")
-    expect(described_class.active.to_sql).to include("running")
+  it "rejects unsupported modes and statuses before scheduling work" do
+    run = build(:imports_run)
+    expect { run.mode = "unknown" }.to raise_error(ArgumentError)
+    expect { run.status = "unknown" }.to raise_error(ArgumentError)
   end
 end

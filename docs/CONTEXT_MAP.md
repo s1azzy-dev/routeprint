@@ -90,7 +90,7 @@ workflow. Load only the routed skill plus the rows named by this map.
 | Travel map UI | `app/frontend/pages/Home/Show.tsx`, `app/frontend/components/routeprint/route-map.tsx`, ADR 0010 | Home controller, flight route pairs query, frontend geometry and map tests, Home request spec |
 | UI components | `docs/frontend/DESIGN_GUIDE.md`, relevant `app/frontend/components/*` TypeScript files | Matching React component/page tests, neighboring component APIs, ADR 0002 and ADR 0004 when shared patterns change |
 | Styles/design tokens | `app/frontend/styles/design_tokens.css`, `app/frontend/entrypoints/application.css`, `docs/frontend/DESIGN_GUIDE.md` | Relevant React page/component, component/system specs, production Vite manifest |
-| Frontend tooling | `package.json`, `vite.config.ts`, `config/vite.json`, `eslint.config.mjs`, `tsconfig.json` | `spec/tooling/frontend_foundation_configuration_spec.rb`, `Makefile`, CI and Docker build files |
+| Frontend tooling | `package.json`, `vite.config.ts`, `config/vite.json`, `eslint.config.mjs`, `tsconfig.json` | `make frontend-verify`, `Makefile`, CI and Docker build files |
 | I18n copy | `config/locales/en.yml`, `config/locales/ru.yml` | UI code using the keys, request/system coverage when behavior changes |
 
 ## Test Context

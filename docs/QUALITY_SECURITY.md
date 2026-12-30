@@ -110,7 +110,7 @@ Default stance:
   those internals.
 - Prefer request/system coverage for core user journeys.
 
-Required spec layers:
+Application and CLI coverage:
 
 - `spec/models`
 - `spec/interactors`
@@ -119,8 +119,11 @@ Required spec layers:
 - `spec/system`
 - `app/frontend/test`
 - `spec/jobs`
-- `spec/tooling`
+- `spec/configs`
 - `spec/bin`
+
+Repository checks run through `make harness-check`. The remaining
+`spec/tooling` checks cover DBHub isolation and interactor contracts.
 
 Coverage targets:
 

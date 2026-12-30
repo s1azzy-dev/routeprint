@@ -2,6 +2,9 @@
 # frozen_string_literal: true
 
 require "pathname"
+require "json"
+require "ripper"
+require "yaml"
 
 ROOT = Pathname(__dir__).parent.expand_path
 errors = []
@@ -112,6 +115,16 @@ def check_reviewer_profile(root, errors)
 end
 
 def check_governance_contract(root, errors)
+  config = root.join(".codex/config.toml").read.split(/^\[mcp_servers\./, 2).first
+  errors << "unexpected Codex approval policy" unless config.match?(/^approval_policy\s*=\s*"on-request"$/)
+  errors << "unexpected Codex sandbox" unless config.match?(/^sandbox_mode\s*=\s*"workspace-write"$/)
+  policy = config.split(/^\[shell_environment_policy\]$/, 2)[1].to_s
+  errors << "expected core shell environment" unless policy.match?(/^inherit\s*=\s*"core"$/)
+  exclusions = policy[/^exclude\s*=\s*\[([^\]]*)\]/m, 1].to_s
+  %w[TOKEN SECRET PASSWORD].each do |key|
+    errors << "missing environment exclusion for #{key}" unless exclusions.include?("\"*#{key}*\"")
+  end
+
   rules = root.join(".codex/rules").glob("**/*").select(&:file?).map(&:read).join("\n")
   %w[agent-state agent-host-search agent-rspec agent-frontend-format agent-frontend-format-fix agent-rubocop agent-verify-fast harness-check verify-fast security openspec-validate].each do |target|
     errors << "Codex rules missing stable Make target #{target}" unless rules.include?("\"#{target}\"")
@@ -119,6 +132,64 @@ def check_governance_contract(root, errors)
 
   template = root.join(".github/pull_request_template.md").read
   errors << "PR template missing dependency approval contract" unless template.include?("Dependency approval")
+end
+
+def check_interactor_calls(root, errors)
+  sources = root.join("app/interactors").glob("**/*.rb").map { |path| [path, path.read] }.to_h
+  names = sources.values.flat_map { |code| code.scan(/^\s*class (\w+) < ApplicationInteractor\b/).flatten }
+  sources.each do |path, code|
+    next unless code.include?("< ApplicationInteractor")
+
+    tokens = Ripper.lex(code).reject { |_, kind,| %i[on_sp on_ignored_nl on_comment].include?(kind) }
+    tokens.each_cons(3) do |receiver, dot, method|
+      next unless receiver[1] == :on_const && names.include?(receiver[2])
+      next unless dot[2] == "." && method[2] == "call"
+
+      errors << "#{path.relative_path_from(root)}:#{receiver[0][0]}: inject #{receiver[2]} as an option"
+    end
+  end
+end
+
+def check_runtime_versions(root, errors)
+  tools = root.join(".tool-versions").read.lines.map(&:split).to_h
+  package = JSON.parse(root.join("package.json").read)
+  ruby = tools.fetch("ruby")
+  node = tools.fetch("nodejs")
+  npm = package.fetch("engines").fetch("npm")
+  errors << ".ruby-version differs from .tool-versions" unless root.join(".ruby-version").read.strip.delete_prefix("ruby-") == ruby
+  errors << "package.json Node differs from .tool-versions" unless package.dig("engines", "node") == node
+  errors << "packageManager differs from engines.npm" unless package["packageManager"] == "npm@#{npm}"
+
+  expected = { "RUBY_VERSION" => ruby, "NODE_VERSION" => node, "NPM_VERSION" => npm }
+  %w[Dockerfile Dockerfile.dev Dockerfile.devcontainer].each do |name|
+    args = root.join(name).read.scan(/^ARG (\w+)=(\S+)/).to_h
+    expected.each do |key, value|
+      errors << "#{name}: expected #{key}=#{value}" unless args[key] == value
+    end
+  end
+  YAML.safe_load(root.join("docker-compose.yml").read).fetch("services").each do |service, config|
+    (config.dig("build", "args") || {}).each do |key, value|
+      errors << "#{service}: conflicting #{key}" if expected.key?(key) && expected[key] != value
+    end
+  end
+  ci = YAML.safe_load(root.join(".github/workflows/ci.yml").read)
+  ci.fetch("jobs").each do |job, settings|
+    settings.fetch("steps").each do |step|
+      version = step.dig("with", "node-version")
+      errors << "#{job}: unexpected Node version #{version}" if version && version != node
+      version = step["run"].to_s[/\bnpm@([\d.]+)/, 1]
+      errors << "#{job}: unexpected npm version #{version}" if version && version != npm
+    end
+  end
+end
+
+def check_sensitive_examples(root, errors)
+  assignment = /(password|secret|token|api[_-]?key|authorization|booking[_-]?reference|pnr)\s*[:=]\s*["']?[A-Za-z0-9]/i
+  %w[docs spec/fixtures].each do |dir|
+    root.join(dir).glob("**/*").select(&:file?).each do |path|
+      errors << "secret-like assignment in #{path.relative_path_from(root)}" if path.read.match?(assignment)
+    end
+  end
 end
 
 def check_codex_rules(root, errors)
@@ -175,6 +246,9 @@ check_code_paths(ROOT, ROOT.join("docs/CONTEXT_MAP.md"), errors, skip_once_prese
 check_skill_names(ROOT, errors)
 check_reviewer_profile(ROOT, errors)
 check_governance_contract(ROOT, errors)
+check_runtime_versions(ROOT, errors)
+check_interactor_calls(ROOT, errors)
+check_sensitive_examples(ROOT, errors)
 check_make_references(ROOT, errors)
 check_codex_rules(ROOT, errors)
 check_verification_targets(ROOT, errors)

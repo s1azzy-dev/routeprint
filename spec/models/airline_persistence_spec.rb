@@ -1,29 +1,17 @@
 require "rails_helper"
 
 RSpec.describe "Airline catalog persistence", type: :model do
-  it "uses non-global designator uniqueness and indexed candidate lookup" do
-    indexes = ActiveRecord::Base.connection.indexes(:airline_designators)
+  it "releases the submission fingerprint after review" do
+    pending = create(:airline, pending_fingerprint: "same-submission")
+    duplicate = pending.dup
+    expect do
+      Airline.transaction(requires_new: true) { duplicate.save!(validate: false) }
+    end.to raise_error(ActiveRecord::RecordNotUnique)
 
-    expect(indexes).to include(
-      have_attributes(columns: %w[airline_id system code], unique: true),
-      have_attributes(name: "index_airline_designators_on_system_and_code", unique: false)
-    )
-  end
-
-  it "keeps one open pending submission fingerprint without treating codes as identity" do
-    index = ActiveRecord::Base.connection.indexes(:airlines).find do |candidate|
-      candidate.name == "index_airlines_on_open_pending_fingerprint"
-    end
-
-    expect(index).to have_attributes(unique: true)
-    expect(index.where).to include("review_status = 'pending'")
-  end
-
-  it "uses Routeprint UUID identities and timezone-aware review evidence" do
-    airline_columns = ActiveRecord::Base.connection.columns(:airlines).index_by(&:name)
-
-    expect(airline_columns.fetch("id").type).to eq(:uuid)
-    expect(airline_columns.fetch("reviewed_at").sql_type).to eq("timestamp with time zone")
-    expect(airline_columns.fetch("country_id").null).to be(true)
+    reviewed_at = Time.zone.parse("2026-03-01 01:00:00 +05:00")
+    pending.update!(review_status: "approved", reviewed_at: reviewed_at)
+    expect(pending.reload.reviewed_at).to eq(reviewed_at)
+    replacement = create(:airline, pending_fingerprint: pending.pending_fingerprint)
+    expect(Airline.where(review_status: "pending", pending_fingerprint: pending.pending_fingerprint)).to contain_exactly(replacement)
   end
 end

@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- Removed duplicate configuration and documentation assertions. Check
+  runtime version alignment in the harness and exercise filtering, queue
+  selection, persistence constraints and active import selection directly.
+
 - Updated 22 Ruby gems, seven direct npm packages and ruby/setup-ruby
   to v1.353.0. OpenSpec 2.5.0 no longer needs the project override for
   cross-spawn. TypeScript stays at 6.0.3 because typescript-eslint 8.79.0
