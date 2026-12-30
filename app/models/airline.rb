@@ -55,6 +55,10 @@ class Airline < ApplicationRecord
     Digest::SHA256.hexdigest([ name.downcase, code, country&.id&.to_s ].join("\u001F"))
   end
 
+  def pending_catalog?
+    record_kind == "catalog" && review_status == "pending"
+  end
+
   private
 
   def assign_normalized_name

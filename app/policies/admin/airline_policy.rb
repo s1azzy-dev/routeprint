@@ -5,7 +5,7 @@ module Admin
     end
 
     def update?
-      admin? && record.record_kind == "catalog" && record.review_status == "pending"
+      admin? && record.pending_catalog?
     end
   end
 end
