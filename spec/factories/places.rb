@@ -3,7 +3,7 @@ FactoryBot.define do
     kind { "airport" }
     sequence(:name) { |n| "Airport #{n}" }
     municipality_name { "London" }
-    country_code { "GB" }
+    country { Country.find_by(code: "GB") || association(:country, code: "GB") }
     region_code { "GB-ENG" }
     continent_code { "EU" }
     location do

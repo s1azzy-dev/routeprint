@@ -138,8 +138,8 @@ def writes(stack, client, db):
     client.tool("execute_sql", {"sql": "DELETE FROM users"}, error=True)
     client.tool("apply_changes", {}, error=True)
     key = "dbdb0000-0000-4000-8000-000000000001"
-    stack.sql(f"INSERT INTO places(id,kind,name,country_code,location) VALUES "
-              f"('{key}','airport','DBHub fixture','ZZ','POINT(0 0)')", db)
+    stack.sql(f"INSERT INTO places(id,kind,name,country_id,location) "
+              f"SELECT '{key}','airport','DBHub fixture',id,'POINT(0 0)' FROM countries WHERE code='sample-2'", db)
     row = dict(place_id=key, locale="ru", name="DBHub: One", operation="insert")
     def preview(*changes):
         request = dict(changes=changes, count=len(changes))

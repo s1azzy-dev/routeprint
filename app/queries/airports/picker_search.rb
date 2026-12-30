@@ -13,7 +13,7 @@ module Airports
       base = Place.joins(:airport)
       base.where("lower(places.name) LIKE ?", pattern)
         .or(base.where(id: names)).or(base.where("airports.iata_code LIKE ? OR airports.icao_code LIKE ?", codes, codes))
-        .includes(:airport, :place_names).order(Arel.sql(rank), :name, :id).limit(20)
+        .includes(:airport, :place_names, :country).order(Arel.sql(rank), :name, :id).limit(20)
     end
   end
 end

@@ -1,7 +1,8 @@
 class Place < ApplicationRecord
   KINDS = %w[airport].freeze
 
-  belongs_to :country, optional: true
+  belongs_to :country
+  delegate :code, to: :country, prefix: true, allow_nil: true
   has_many :place_names, dependent: :destroy
   has_one :airport, dependent: :destroy
   has_many :departing_segments, class_name: "TravelSegment", foreign_key: :departure_place_id,
@@ -11,7 +12,6 @@ class Place < ApplicationRecord
 
   normalizes :name, with: ->(value) { value.to_s.squish.presence }
   normalizes :kind, with: ->(value) { value.to_s.strip.downcase.presence }
-  normalizes :country_code, with: ->(value) { value.to_s.strip.upcase.presence }
   normalizes :region_code, with: ->(value) { value.to_s.strip.upcase.presence }
   normalizes :continent_code, with: ->(value) { value.to_s.strip.upcase.presence }
   normalizes :time_zone, with: ->(value) { value.to_s.strip.presence }
@@ -19,7 +19,6 @@ class Place < ApplicationRecord
 
   validates :kind, presence: true, inclusion: { in: KINDS }
   validates :name, presence: true
-  validates :country_code, presence: true, format: { with: /\A[A-Z]{2}\z/ }
   validates :location, presence: true
   validate :time_zone_is_known
   validate :timezone_metadata_requires_timezone

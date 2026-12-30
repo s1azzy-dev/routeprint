@@ -109,8 +109,8 @@ The map layer is an application-owned generated asset with a documented Natural
 Earth release, checksum, and source URL. Its feature properties include
 `countryCode`, so MapLibre can match a visited-country code without joining on
 names or M49 IDs. The generation contract verifies that every catalog country
-has exactly one displayable boundary or fails with an explicit mapping issue;
-the `XK` mapping is maintained explicitly.
+has exactly one feature. Only OurAirports `ZZ` (302613) has null geometry.
+The `XK` mapping is maintained explicitly.
 
 The asset resolution is selected only after this coverage check: it must cover
 the confirmed airport-territory set, then be deterministically simplified for
@@ -172,5 +172,5 @@ are retained; no canonical airport is deleted by a source refresh.
 
 ## Open Questions
 
-- Which Natural Earth release/resolution passes complete airport-territory
-  coverage within the accepted browser payload budget?
+Resolved with Natural Earth v5.1.2 map units at 1:50m and 1:10m for GI,
+UM and XP. The checked-in GeoJSON must fit within 1 MiB gzip.
