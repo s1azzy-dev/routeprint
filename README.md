@@ -82,13 +82,13 @@ exact dependency versions. The current stack and features are listed below.
 - Inertia Rails
 - React 19.3.1
 - TypeScript 6.0.3
-- Vite 8.4.4
+- Vite 8.4.6
 - Tailwind 4.3.5
 - shadcn/ui primitives
 - RSpec, SimpleCov, RuboCop
 - Vitest 5.1.2 and React Testing Library
 - Brakeman and bundler-audit
-- OpenSpec 2.0.0
+- OpenSpec 2.5.0
 - Debian 13 (Trixie) application containers, Docker Compose and devcontainer support
 - Authentication, sessions, registration, sign-in/sign-out, and password reset
 - Successful sign-in opens the home map at `/`

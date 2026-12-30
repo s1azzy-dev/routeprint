@@ -25,7 +25,7 @@ RSpec.describe FrontendFoundationConfiguration do
       "@inertiajs/vite" => "3.12.0",
       "@tailwindcss/vite" => "4.3.5",
       "typescript" => "6.0.3",
-      "vite" => "8.4.4",
+      "vite" => "8.4.6",
       "vitest" => "5.1.2",
     )
   end
