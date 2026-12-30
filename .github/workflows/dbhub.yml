@@ -7,7 +7,6 @@ name: DBHub
       - ops/dbhub/**
       - .codex/config.toml
       - .codex/rules/dbhub.rules
-      - spec/tooling/dbhub_configuration_spec.rb
       - spec/rails_helper.rb
       - Makefile
       - docker-compose.yml

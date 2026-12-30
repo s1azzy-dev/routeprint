@@ -419,6 +419,7 @@ editing, and OpenSpec wrapper targets (`make openspec-install`,
 | Autocorrect Ruby style explicitly | `make rubocop-fix` | Web container |
 | Compatibility RuboCop check alias | `make rubocop` | Web container |
 | Test asset build and RSpec | `make test` | Web container |
+| Browser journeys only | `make e2e` builds test assets and runs Selenium in headless Chromium. Full RSpec includes them in the existing CI test job. | Web container |
 | Security checks | `make security` | Web container |
 | Fast agent verification | `make agent-verify-fast` | Web container |
 | Canonical fast verification | `make verify-fast` | Web container |
@@ -624,7 +625,7 @@ one stack on 127.0.0.1:5433 and no `.env` or Compose/DB overrides.
 | `make dbhub-sync` | After migrations, `db:prepare`, test schema reloads or network, profile or policy changes. |
 | `make dbhub-rotate` | Replace all four credentials and disconnect clients. |
 | `make dbhub-disable` | Close sessions, disable logins, restore HBA/TEMP and remove credentials. Rerun setup to enable. |
-| `make dbhub-verify` | Test isolation, limits, transactions and recovery on synthetic data. |
+| `make dbhub-verify` | Test running container isolation, MCP permissions, transactions and recovery on synthetic data. CI runs this separately for DBHub-related paths. |
 | `make dbhub-rebuild-dev` | **Erases the entire development primary.** Stop web and workers and clear pending jobs first. |
 
 Wait for RSpec before repairs. If HBA, volume or ownership checks fail,

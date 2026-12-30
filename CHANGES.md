@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- Run flight history journeys in Chromium with `make e2e` and full RSpec.
+  Check live DBHub isolation in the existing integration workflow and
+  keep static access policy checks in `make harness-check`.
+
 - Strengthened regression coverage for flight ownership, password recovery,
   import dispatch and retries, catalog rollback and map updates.
 

@@ -43,7 +43,12 @@ RSpec.configure do |config|
   end
 
   config.before(:each, type: :system) do
-    driven_by(:rack_test)
+    driven_by(:selenium, using: :headless_chrome, screen_size: [ 1440, 1000 ]) do |options|
+      options.add_argument("--no-sandbox") if Process.uid.zero?
+      options.add_argument("--disable-dev-shm-usage")
+      options.add_argument("--lang=en-US")
+      options.add_argument("--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1")
+    end
   end
 end
 
