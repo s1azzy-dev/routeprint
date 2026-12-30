@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- Added administrator review of pending airlines, atomic flight relinking and
+  protected Wikidata import history and launch controls. A moderation interactor
+  routes corrections and final decisions. Both handlers recheck pending status
+  under lock and report stale decisions as invalid review status.
+- Clarified review rules for validation, policy boundaries and focused RSpec
+  examples. The harness flags policy references in admin interactors.
+
 - Run flight history journeys in Chromium with `make e2e` and full RSpec.
   Require local `make dbhub-verify` for DBHub or access policy changes.
   CI retains static policy checks through `make harness-check`.

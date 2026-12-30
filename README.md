@@ -100,14 +100,14 @@ exact dependency versions. The current stack and features are listed below.
   owner-only detail/edit/delete pages at `/flights`
 - Place and airport reference foundation with PostGIS points and localized names
 - Admin-only airport catalog with pagination, editing, and safe deletion
-- Admin-only airport and country import histories with guarded start actions
+- Admin-only airline moderation and airport, country and airline import histories with guarded start actions
 - Solid Queue for background jobs in development and production
 - MapLibre home map with an OpenFreeMap vector basemap, private great-circle
   routes from flight history, and counts for repeated airport pairs
 
 Users can record flights on the home map and edit their history at `/flights`.
 Flight-history imports, travel statistics, export and broader admin features
-remain planned. The active airline catalog change covers the moderation UI.
+remain planned.
 
 ## Spec-Driven Changes
 

@@ -51,6 +51,14 @@ class Airline < ApplicationRecord
   validate :system_key_matches_record_kind
   validate :system_airline_has_fixed_lifecycle
 
+  def self.pending_fingerprint(name:, code:, country:)
+    Digest::SHA256.hexdigest([ name.downcase, code, country&.id&.to_s ].join("\u001F"))
+  end
+
+  def pending_catalog?
+    record_kind == "catalog" && review_status == "pending"
+  end
+
   private
 
   def assign_normalized_name

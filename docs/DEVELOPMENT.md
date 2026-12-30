@@ -321,8 +321,12 @@ Finish with the applicable verification gate and update `CHANGES.md` when due.
 Use `$routeprint-yabi-interactor` for implementation, refactoring and review.
 It owns the input, pipeline, injection, transaction, failure and YARD rules.
 Verify outcomes at the use-case boundary. For convention changes,
-`make harness-check` checks direct calls and
+`make harness-check` checks direct calls and policy references in admin interactors, and
 `spec/tooling/interactor_conventions_spec.rb` checks input schemas.
+Before publishing, compare each changed use case and its specs with a
+neighboring example. Check the pipeline, authorization boundary, error
+handling and RSpec setup explicitly. Apply review feedback across related
+diffs, including stacked PRs.
 
 ## Other Execution Loops
 
