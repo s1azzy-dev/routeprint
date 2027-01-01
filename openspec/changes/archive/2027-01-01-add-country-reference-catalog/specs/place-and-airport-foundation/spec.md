@@ -26,3 +26,21 @@ code SHALL be resolved to the canonical country before the place is persisted.
 - **WHEN** an airport source record supplies a country code absent from the
   canonical country catalog
 - **THEN** canonical place creation fails with a structured import diagnostic
+
+## ADDED Requirements
+
+### Requirement: OurAirports IDs preserve distinct airport identities
+
+The importer SHALL reuse an established source link and SHALL exclude
+airports already linked to another ID from the same source when matching
+a new record by public code.
+
+#### Scenario: Import distinct airports sharing a code
+- **WHEN** a new OurAirports ID shares a public code only with an airport
+  linked to a different OurAirports ID
+- **THEN** the importer creates a separate place and airport
+- **AND** the existing airport and its references remain unchanged
+
+#### Scenario: Reject multiple eligible matches
+- **WHEN** multiple eligible airports match the incoming public codes
+- **THEN** the import fails without linking or overwriting those airports

@@ -55,6 +55,20 @@ RSpec.describe Imports::OurAirports::Airports::ApplyRecord, type: :interactor do
     expect(source_record.airport_source_link.reload.match_strategy).to eq("created_from_source")
   end
 
+  context "when another OurAirports ID already owns the matching airport" do
+    let(:other) { create(:airport, iata_code: "LHR", icao_code: "AAAA") }
+    let(:previous) { create(:imports_source_record, source:, external_uid: "other") }
+
+    before { create(:imports_airport_source_link, source_record: previous, airport: other) }
+
+    it "preserves both identities even when the public code is shared" do
+      expect(result.value!.fetch(:airport)).not_to eq(other)
+      expect(other.reload.icao_code).to eq("AAAA")
+      expect(previous.reload.airport_source_link.airport).to eq(other)
+      expect(source_record.reload.airport_source_link.airport.icao_code).to eq("EGLL")
+    end
+  end
+
   it "does not merge when incoming codes match multiple canonical airports" do
     create(:airport, iata_code: "LHR", icao_code: "AAAA")
     create(:airport, iata_code: "LHR", icao_code: "BBBB")

@@ -20,16 +20,13 @@ module Imports
       source = input.fetch(:source)
       run = input.fetch(:run)
       record = input.fetch(:record)
-      return persist_raw_record(source:, run:, record:) if raw_phase?
+      phase = input.fetch(:phase, "normalized")
+      return persist_raw_record(source:, run_id: run.id, record:) if phase.to_sym == :raw
 
       persist_normalized_record(source:, run:, record:)
     end
 
     private
-
-    def raw_phase?
-      input.fetch(:phase, "normalized").to_sym == :raw
-    end
 
     def persist_normalized_record(source:, run:, record:)
       now = Time.current
@@ -50,7 +47,7 @@ module Imports
         raw_payload:,
         normalized_payload:,
         last_seen_at: now,
-        last_import_run: run
+        last_import_run_id: run.id
       )
       source_record.first_seen_at ||= now
       source_record.last_changed_at = now if changed
@@ -74,31 +71,22 @@ module Imports
       fail_with(code: :validation_error, errors: { record: [ error.message ] })
     end
 
-    def persist_raw_record(source:, run:, record:)
+    def persist_raw_record(source:, run_id:, record:)
       now = Time.current
+      raw_payload = record.fetch(:raw_payload)
       source_record = source.source_records.find_or_initialize_by(
         record_kind: record.fetch(:record_kind),
         external_uid: record.fetch(:external_uid)
       )
 
+      # Assigning the run object makes Rails scan its growing inverse collection for each existing row.
+      source_record.assign_attributes(status: "staged", raw_payload:, last_seen_at: now, last_import_run_id: run_id)
       if source_record.new_record?
-        raw_payload = record.fetch(:raw_payload)
         source_record.assign_attributes(
-          status: "staged",
           checksum: Imports::PayloadDigest.checksum(raw_payload:, normalized_payload: {}),
-          raw_payload:,
           normalized_payload: {},
           first_seen_at: now,
-          last_seen_at: now,
-          last_changed_at: now,
-          last_import_run: run
-        )
-      else
-        source_record.assign_attributes(
-          status: "staged",
-          raw_payload: record.fetch(:raw_payload),
-          last_seen_at: now,
-          last_import_run: run
+          last_changed_at: now
         )
       end
 

@@ -1,7 +1,8 @@
 # ADR 0008: Country Reference Catalog And Boundary Delivery
 
-- Status: Proposed
-- Decided: 2026-07-16
+- Status: Accepted
+- Decided: 2027-01-01
+- Normalized to implementation: 2027-01-01
 - Scope: Global airport-territory identity, localized country names, source
   provenance, place relationship, and country-boundary delivery for Routeprint.
 
@@ -31,11 +32,13 @@ key copied onto the airport.
 One composite `country_catalog` import source and run capture the OurAirports
 membership CSV and Unicode CLDR `en`/`ru` territory JSON as separately
 attributable provider artifacts. Its sole work item commits canonical
-country/name changes only after the complete package validates. Artifacts,
+country/name changes only after the complete package validates. Missing XP
+translations use attributed local names only for membership ID 593722. Artifacts,
 records, checksums, retries, and diagnostics remain governed by ADR 0003.
 
 Country geometry remains a versioned, application-owned Natural Earth browser
-asset keyed by `countryCode`. It is not stored in PostgreSQL while the product
+asset keyed by `countryCode`. Only the unassigned territory `ZZ` has null
+geometry. It is not stored in PostgreSQL while the product
 only needs browser-side highlighting. A future server-side spatial-country
 feature requires a dedicated PostGIS decision/change with validated
 `geometry(MultiPolygon, 4326)` and a GiST index.

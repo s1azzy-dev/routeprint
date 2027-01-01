@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Decided: 2026-07-07
-- Refined: 2026-07-10
+- Refined: 2027-01-01
 - Scope: Admin reference-import lifecycle, provenance, raw-data retention,
   idempotency, retry history, diagnostics, and source-to-domain boundaries.
 
@@ -97,9 +97,13 @@ link remain in the raw stage and count as exclusions. An entirely excluded
 file fails. A linked closed row updates its historical airport. For OurAirports
 XP (593722), missing CLDR names use explicitly attributed Routeprint translations.
 
-Invalid, incomplete, or ambiguously matched rows fail the item and do
-not silently write to the canonical catalog. A later row is not processed after
-the first failure. Raw input and detailed diagnostics remain internal and never
+Wikidata records with stable QIDs but missing or conflicting names, malformed
+designators or ambiguous unlinked names remain unresolved with diagnostics
+(ADR 0009). They count as exclusions. An entirely excluded snapshot fails.
+Structural errors, incomplete snapshots, persistence failures and ambiguous
+airport matches still stop the item and roll back canonical changes.
+
+Raw input and detailed diagnostics remain internal and never
 belong in public, map, or ordinary Inertia response surfaces or in logs.
 
 `ourairports_airports` is the first adapter. Its stable provider row ID is the
@@ -112,9 +116,9 @@ airport, including a closed historical airport.
 
 ### Deferred boundaries
 
-Admin actions require administrator authorization. Issue resolution remains deferred. User-owned uploads, App in the Air, travel-segment
-imports, country/region domain models, and any credentialed source need
-separate OpenSpec changes.
+Admin actions require administrator authorization. Issue resolution remains
+deferred. User-owned uploads, App in the Air, travel-segment imports, region
+models and credentialed sources require separate OpenSpec changes.
 
 ## Consequences
 

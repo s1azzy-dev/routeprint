@@ -51,7 +51,8 @@ module Imports
               "qid" => qid,
               "name" => names.one? ? names.first : nil,
               "name_candidates" => names,
-              "bindings" => bindings
+              # SPARQL ties can arrive in any order. The artifact preserves the original response.
+              "bindings" => bindings.sort_by { |binding| Imports::PayloadDigest.canonical_json(binding) }
             }
           }
         end

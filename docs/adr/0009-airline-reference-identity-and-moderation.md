@@ -1,17 +1,18 @@
 # ADR 0009: Airline Reference Identity And Moderation
 
-- Status: Proposed
-- Decided: 2026-07-27
+- Status: Accepted
+- Decided: 2027-01-01
+- Normalized to implementation: 2027-01-01
 - Scope: Global airline identity, public designator history, trusted reference
   ingestion, shared pending submissions, moderation, and the unknown-carrier
-  boundary used by future flights.
+  boundary used by flight details.
 
 ## Context
 
 Routeprint needs airline metadata for manual and imported historical flights,
 selection, and airline statistics. That metadata is important but does not
 define whether a flight route occurred: airport endpoints remain the essential
-evidence for future map lines and base flight counts.
+evidence for map lines and base flight counts.
 
 Airline names and public codes are not durable identifiers. Commercial IATA
 designators can be absent or deliberately duplicated, while IATA and ICAO
@@ -59,8 +60,8 @@ missing-upstream reconciliation remain governed by ADR 0003. A later paid
 IATA/ICAO adapter can link to the same Routeprint airlines without changing
 their identity.
 
-One protected approved system record has stable key `unknown_airline`. Future
-flight persistence uses it when the marketing carrier is not supplied, allowing
+One protected approved system record has stable key `unknown_airline`. Flight
+persistence uses it when the marketing carrier is not supplied, allowing
 a required airline foreign key without fabricating text or using a hard-coded
 database UUID default. Ordinary moderation, merge, deletion, and import actions
 cannot mutate the system record.
@@ -71,14 +72,14 @@ explicit code systems and protected evidence.
 
 ## Consequences
 
-- Future flights can use one required marketing-airline foreign key and an
+- Flights use one required marketing-airline foreign key and an
   optional operating-airline foreign key.
 - Closed and code-reusing airlines remain usable for historical travel.
 - Pending user contributions are shared immediately but visibly unverified.
 - Code collisions become an ordinary candidate-selection case rather than a
   database-integrity failure.
-- Moderation can repair one global record and later relink every dependent
-  flight instead of migrating repeated free-text values.
+- A merge moves marketing and operating references to the approved target
+  in the same transaction as the review decision.
 - The catalog accepts some temporary low-quality pending data and therefore
   requires bounded input, audit, explicit labels, and an admin queue.
 - Trusted-source quality and license provenance remain observable and

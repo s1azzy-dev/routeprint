@@ -106,9 +106,10 @@ They establish a baseline only. Repeat the checks on the target architecture.
   Fresh primary databases run seeds during preparation. For an existing
   installation run `bin/rails db:seed` in the release container. Existing
   source IDs and operator settings are preserved.
-- [ ] Import countries, airports and airlines. Verify source connectivity,
-  completed runs, nonempty results and airport/airline searches. Document
-  how to start the Wikidata import while its admin UI is pending.
+- [ ] In Admin → Imports, start Countries, Airports and Airlines in order.
+  Wait for each run to finish. Verify provider connectivity, completed runs,
+  applied and excluded totals, quarantine diagnostics and catalog searches.
+  Keep workers running until long imports finish.
 - [ ] On the real domain, create, edit and delete a synthetic flight.
   Verify history, OpenFreeMap tiles, route geometry and counts in a browser.
   Check isolation with a second disposable account.

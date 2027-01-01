@@ -146,6 +146,20 @@ Canonical place model:
 - Stable public identifiers, names, coordinates, timezones, and country codes
   should be first-class fields.
 
+Reference catalogs:
+
+- Each place belongs to a country. The composite country import combines
+  OurAirports membership with English and Russian CLDR names. Natural Earth
+  boundaries use the same territory codes (ADR 0008).
+- Import countries before airports, then airlines. A public airport code
+  cannot replace an existing source identity. Two OurAirports IDs sharing
+  a code retain separate places on initial import.
+- Wikidata QIDs link to global airlines (ADR 0009). An unlinked namesake,
+  missing or conflicting labels, or an invalid designator leaves the row
+  unresolved with a diagnostic. Code collisions alone produce warnings.
+  Valid rows publish together. Structural failures, incomplete snapshots
+  and persistence errors prevent canonical publication.
+
 Import model:
 
 - Imports are not throwaway scripts and not a generic ETL product.

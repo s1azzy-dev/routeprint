@@ -1,4 +1,9 @@
-## ADDED Requirements
+# airline-reference-import Specification
+
+## Purpose
+Import Wikidata airlines by QID with explicit links, quarantine and safe retries.
+
+## Requirements
 
 ### Requirement: Wikidata rows map through stable source identity
 
@@ -41,8 +46,17 @@ User-submitted airlines SHALL continue to require moderation.
 
 - **WHEN** an imported row has invalid required identity or malformed supplied
   designator data
-- **THEN** the item fails with sanitized diagnostics after raw persistence
-- **AND THEN** no approved airline is created from that row
+- **THEN** a row with a stable QID is retained as unresolved with a sanitized diagnostic
+- **AND THEN** valid rows continue, while this row cannot create or change an approved airline
+
+#### Scenario: Quarantine ambiguous new records
+- **WHEN** an unlinked QID shares a normalized name with another QID in the snapshot or a pending or approved catalog entry
+- **THEN** the unlinked candidate is retained as unresolved without an automatic merge
+- **AND** a linked QID keeps its established identity
+
+#### Scenario: Reject an unusable snapshot
+- **WHEN** acquisition, cursor, stable identity, persistence or completeness checks fail, or no valid record remains
+- **THEN** the import fails without publishing partial canonical changes
 
 ### Requirement: Wikidata reimports are idempotent
 
@@ -56,6 +70,10 @@ delivery.
 - **WHEN** the item is delivered again
 - **THEN** the existing source record, airline, designators, and link are reused
 - **AND THEN** no duplicate catalog data is created
+
+#### Scenario: Reorder equivalent evidence
+- **WHEN** the provider returns the same evidence for a QID in another order
+- **THEN** the existing snapshot is reused and the private artifact retains the response order
 
 #### Scenario: Reimport changed linked content
 

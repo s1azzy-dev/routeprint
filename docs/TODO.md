@@ -36,19 +36,22 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 - Try optional IATA labels next to airport dots where they fit alongside
   the flight counts.
 
-### Reference imports seen in development on 2026-12-14
+### Reference imports
 
-- Rehearse all three full imports in an isolated environment. Verify the
-  [official mirror](https://github.com/davidmegginson/ourairports-data),
-  CLDR and Wikidata availability. Check invalid designators (Q100268337),
-  ambiguous names and code conflicts with reviewed source evidence. Keep
-  fail-fast handling of ambiguous matches and malformed evidence.
+- Find a reliable source for airport IANA time zones. Track provenance and
+  leave the zone unknown when a safe match cannot be established.
+- Define how to review and resolve quarantined Wikidata airlines with missing
+  labels, ambiguous names or invalid designators. Reprocess corrected QIDs
+  without merging distinct carriers.
+- Address remaining import gaps. Decide per field when to accept incomplete
+  records or ignore an invalid value with a diagnostic. For example, assess
+  whether a missing airline country can remain optional for all use cases.
+- Audit older installations for airports linked to multiple OurAirports IDs.
+  Review historical flight references before splitting any existing links.
 - Evaluate a versioned offline snapshot with checksums, attribution, stable
   provider IDs, complete membership and repeatable loading. A smaller
   successor is rejected, but equal counts alone cannot prove completeness.
   Verify existing flight links survive refresh before accepting a snapshot.
-- Evaluate time zone coverage with traceable provenance. Preserve unknown
-  values when a safe match cannot be established.
 
 ## P2: Launch Readiness
 
