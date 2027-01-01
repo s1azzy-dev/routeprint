@@ -1,6 +1,6 @@
 ## 1. Architecture And Source Proof
 
-- [ ] 1.1 Review proposed ADR 0009 against the implemented identity,
+- [x] 1.1 Review proposed ADR 0009 against the implemented identity,
   designator, moderation, trusted-source, and unknown-airline boundaries; promote
   it to Accepted only when the implementation matches.
 - [x] 1.2 Profile a bounded Wikidata airline export, freeze the source query and
@@ -41,6 +41,8 @@
   orchestration.
 - [x] 4.3 Add red/green idempotency, changed-snapshot, duplicate-delivery,
   retry-successor, and full-snapshot missing-upstream reconciliation coverage.
+- [x] 4.4 Quarantine invalid and ambiguous QIDs with diagnostics, retain
+  fail-fast handling for structural failures and verify full real-data retries.
 
 ## 5. Authenticated Catalog Selection
 
@@ -80,12 +82,12 @@
 
 ## 8. Documentation And Verification
 
-- [ ] 8.1 Update `CHANGES.md`, the README runtime foundation, ADR index,
+- [x] 8.1 Update `CHANGES.md`, the README runtime foundation, ADR index,
   `docs/FOUNDATIONS.md`, and task/context ownership only where the implemented
   catalog changes the current source of truth.
-- [ ] 8.2 Run `bin/openspec validate --all --strict`, the focused model,
+- [x] 8.2 Run `bin/openspec validate --all --strict`, the focused model,
   interactor, import, request, policy, frontend, and system specs, then
   `make verify-fast`.
-- [ ] 8.3 Run `make verify`, review the implementation against every scenario,
+- [x] 8.3 Run `make verify`, review the implementation against every scenario,
   resolve mismatches, and only then archive the completed change and synchronize
   runtime/TODO documentation under the completion checklist.

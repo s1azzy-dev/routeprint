@@ -72,8 +72,9 @@ behavior and implementation tasks remain in this OpenSpec change.
 - The in-progress country reference catalog lands before airline-country links
   become required by implementation.
 - Wikidata source profiling confirmed a versioned SPARQL-results JSON export
-  over direct `airline` instances. QID and a usable English label are required
-  for automatic publication; country, designators, and dates remain optional.
+  over direct `airline` instances. Publication requires a QID and one usable
+  label (English with multilingual fallback). Country, designators and dates
+  remain optional.
   Date precision is retained, and only day-precise designator evidence is
   promoted to canonical validity columns.
 - No product decision remains open for the catalog and moderation behavior

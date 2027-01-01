@@ -31,6 +31,22 @@ RSpec.describe Imports::PersistSourceRecord, type: :interactor do
     expect(source_record.snapshots.last).to have_attributes(run:, checksum: source_record.checksum)
   end
 
+  context "when an existing row is staged in a new run" do
+    subject(:stage) { described_class.call(input: { source:, run:, record:, phase: "raw" }) }
+
+    let(:previous) { create(:imports_run, source:, status: "succeeded") }
+    let!(:existing) do
+      described_class.call(input: { source:, run: previous, record: }).value!.fetch(:source_record)
+    end
+
+    it "moves the same source row to the new run without changing its snapshot history" do
+      expect(stage.value!.fetch(:source_record)).to eq(existing)
+      expect(run.reload.source_records.sole).to eq(existing)
+      expect(previous.reload.source_records).to be_empty
+      expect(existing.reload.snapshots.sole.run).to eq(previous)
+    end
+  end
+
   it "does not create a snapshot when the payload checksum is unchanged" do
     described_class.call(input: { source:, run:, record: })
 

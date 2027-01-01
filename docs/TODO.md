@@ -36,13 +36,10 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 - Try optional IATA labels next to airport dots where they fit alongside
   the flight counts.
 
-### Reference imports seen in development on 2026-12-14
+### Reference imports
 
-- Rehearse all three full imports in an isolated environment. Verify the
-  [official mirror](https://github.com/davidmegginson/ourairports-data),
-  CLDR and Wikidata availability. Check invalid designators (Q100268337),
-  ambiguous names and code conflicts with reviewed source evidence. Keep
-  fail-fast handling of ambiguous matches and malformed evidence.
+- Audit older installations for airports linked to multiple OurAirports IDs.
+  Review historical flight references before splitting any existing links.
 - Evaluate a versioned offline snapshot with checksums, attribution, stable
   provider IDs, complete membership and repeatable loading. A smaller
   successor is rejected, but equal counts alone cannot prove completeness.

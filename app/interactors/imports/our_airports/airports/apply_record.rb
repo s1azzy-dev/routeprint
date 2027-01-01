@@ -18,49 +18,41 @@ module Imports
         def call
           source_record = input.fetch(:source_record)
           normalized = source_record.normalized_payload.to_h
-          in_transaction { apply_source_record(source_record:, normalized:) }
-        rescue AmbiguousMatch => error
-          fail_with(code: :ambiguous_code_match, errors: { codes: [ error.message ] })
-        rescue ActiveRecord::RecordInvalid => error
-          fail_with(code: :validation_error, errors: error.record.errors.to_hash)
-        rescue KeyError => error
-          fail_with(code: :validation_error, errors: { input: [ error.message ] })
+          in_transaction do
+            country = yield find_country(normalized.fetch("country_code"))
+            link = source_record.airport_source_link
+            airport, strategy = yield resolve_airport(link:, normalized:, source_id: source_record.source_id)
+            yield update_canonical_records(airport, normalized, country:)
+            yield persist_source_link(source_record:, airport:, strategy:) unless link
+            yield persist(source_record, status: "applied")
+
+            Success(airport:, match_strategy: strategy)
+          end
         end
 
         private
 
-        def apply_source_record(source_record:, normalized:)
-          country = yield find_country(normalized.fetch("country_code"))
-          link = source_record.airport_source_link
-          airport, strategy = link ? [ link.airport, link.match_strategy ] : find_or_build_airport(normalized)
-
-          update_canonical_records!(airport, normalized, country:)
-          persist_source_link(source_record:, airport:, strategy:) unless link
-          source_record.update!(status: "applied")
-
-          Success(airport:, match_strategy: strategy)
-        end
-
         def persist_source_link(source_record:, airport:, strategy:)
-          source_record.build_airport_source_link(
+          persist(source_record.build_airport_source_link,
             airport:,
             match_strategy: strategy,
             confidence: strategy == "created_from_source" ? 1.0 : 0.95,
             matched_at: Time.current
-          ).save!
+          )
         end
 
-        def find_or_build_airport(normalized)
-          candidates = matching_airports(normalized)
-          raise AmbiguousMatch, "multiple canonical airports share the incoming code" if candidates.size > 1
+        def resolve_airport(link:, normalized:, source_id:)
+          return Success([ link.airport, link.match_strategy ]) if link
 
-          if candidates.one?
-            [ candidates.first, "unambiguous_match" ]
-          else
-            place = Place.new
-            airport = place.build_airport
-            [ airport, "created_from_source" ]
+          candidates = matching_airports(normalized).reject do |airport|
+            airport.airport_source_links.joins(:source_record).merge(Imports::SourceRecord.where(source_id:)).exists?
           end
+          if candidates.many?
+            return fail_with(code: :ambiguous_code_match, errors: { codes: [ "multiple canonical airports share the incoming code" ] })
+          end
+          return Success([ candidates.first, "unambiguous_match" ]) if candidates.one?
+
+          Success([ Place.new.build_airport, "created_from_source" ])
         end
 
         def matching_airports(normalized)
@@ -77,9 +69,9 @@ module Imports
           fail_with(code: :country_not_found, errors: { country_code: [ code ] })
         end
 
-        def update_canonical_records!(airport, normalized, country:)
+        def update_canonical_records(airport, normalized, country:)
           place = airport.place
-          place.assign_attributes(
+          attributes = {
             kind: "airport",
             name: normalized.fetch("name"),
             municipality_name: normalized["municipality_name"],
@@ -87,28 +79,31 @@ module Imports
             region_code: normalized["region_code"],
             continent_code: normalized["continent_code"],
             location: point(normalized.fetch("longitude"), normalized.fetch("latitude"))
-          )
+          }
 
           if normalized["time_zone"].present?
-            place.time_zone = normalized["time_zone"]
-            place.time_zone_source = normalized["time_zone_source"] || "source"
-            place.time_zone_verified_at = Time.current
+            attributes[:time_zone] = normalized["time_zone"]
+            attributes[:time_zone_source] = normalized["time_zone_source"] || "source"
+            attributes[:time_zone_verified_at] = Time.current
           end
 
-          place.save!
-          airport.assign_attributes(
+          yield persist(place, attributes)
+          persist(airport,
             operational_status: normalized.fetch("operational_status"),
             iata_code: normalized["iata_code"],
             icao_code: normalized["icao_code"]
           )
-          airport.save!
         end
 
         def point(longitude, latitude)
           RGeo::Geographic.spherical_factory(srid: 4326).point(longitude, latitude)
         end
 
-        class AmbiguousMatch < StandardError; end
+        def persist(record, attributes)
+          return Success() if record.update(attributes)
+
+          fail_with(code: :validation_error, errors: record.errors.to_hash)
+        end
       end
     end
   end

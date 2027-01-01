@@ -34,6 +34,20 @@ RSpec.describe "Admin country imports", type: :request do
       )
     end
 
+    context "with more than one page of history" do
+      before do
+        create_list(:imports_run, 25, source: country_source, status: "succeeded")
+        create(:imports_run, source: create(:imports_source), status: "succeeded")
+      end
+
+      it "returns only the remaining country run on the second page" do
+        get admin_imports_countries_path(page: 2)
+
+        expect(inertia.props[:runs].pluck(:id)).to eq([ run.id ])
+        expect(inertia.props.dig(:pagination, :currentPage)).to eq(2)
+      end
+    end
+
     it "supplies the shared pending and problem labels" do
       get admin_imports_countries_path
 
@@ -82,8 +96,31 @@ RSpec.describe "Admin country imports", type: :request do
       expect { post admin_imports_countries_path }.to change(Imports::Run, :count).by(1)
 
       expect(response).to redirect_to(admin_imports_countries_path)
-      expect(Imports::Run.last).to have_attributes(initiated_by: user, status: "queued")
+      expect(flash[:notice]).to be_present
+      expect(Imports::Run.last).to have_attributes(initiated_by: user, status: "queued", mode: "full")
       expect(Imports::Run.last.items).to have_attributes(count: 1)
+    end
+
+    shared_examples "a blocked refresh" do
+      it "redirects with an alert and dispatches no work" do
+        expect { post admin_imports_countries_path }.not_to change(Imports::Run, :count)
+
+        expect(response).to redirect_to(admin_imports_countries_path)
+        expect(flash[:alert]).to be_present
+        expect(enqueued_jobs).to be_empty
+      end
+    end
+
+    context "with an active country refresh" do
+      before { create(:imports_run, source: country_source, status: "running") }
+
+      it_behaves_like "a blocked refresh"
+    end
+
+    context "with a disabled country source" do
+      before { country_source.update!(enabled: false) }
+
+      it_behaves_like "a blocked refresh"
     end
 
     context "when the user is a member" do

@@ -68,7 +68,8 @@ workflow. Load only the routed skill plus the rows named by this map.
 | Auth/session/password reset | `docs/QUALITY_SECURITY.md`, `config/routes.rb` | Once present: authentication concern, sessions/registrations/password-reset controllers, auth interactors, user/session models, matching request/interactor/model specs |
 | Admin/authorization | `docs/QUALITY_SECURITY.md`, `app/policies/application_policy.rb` | Once present: admin base controller, matching controller/request/policy specs, and neighboring admin flows |
 | Places/airports | `docs/FOUNDATIONS.md`, `docs/adr/0001-map-and-geospatial-stack.md`, `docs/adr/0006-time-zone-and-flight-schedule-time-handling.md` | Once present: place/airport models, airport factories, airport search/import specs, relevant migrations |
-| Airlines | `docs/FOUNDATIONS.md` | Once present: airline model, airline factories/import specs, relevant migrations |
+| Countries | `docs/FOUNDATIONS.md`, ADR 0008 | Country and place models, composite import, boundary generator and specs |
+| Airlines | `docs/FOUNDATIONS.md`, ADR 0009 | Airline models, selection, moderation, Wikidata import and matching specs |
 | Travel segments/flights | `docs/FOUNDATIONS.md`, `docs/adr/0006-time-zone-and-flight-schedule-time-handling.md`, `config/routes.rb` | `app/models/travel_segment.rb`, `app/models/flight_detail.rb`, `app/interactors/flights/`, `app/services/time_zones/`, flight policies/presenters and matching request/system/interactor specs |
 | Imports/App in the Air/CSV | `docs/FOUNDATIONS.md`, `docs/adr/0003-import-architecture.md`, `docs/QUALITY_SECURITY.md` | Once present: import models, import interactors/jobs, parser fixtures, import specs |
 | Models/domain persistence | Relevant model and matching factory/spec | Neighboring models, relevant migrations, related interactors |

@@ -154,15 +154,13 @@ workspace lists bounded pending records and exposes four explicit actions:
 - reject it without deleting it;
 - merge it into an approved target.
 
-Merge is transactional: it moves current domain/source references known to the
-schema, records the target, and marks the source merged. The future manual-flight
-change adds flight-reference relinking while preserving the flight's historical
-marketing designator snapshot. A failed reference move rolls back the entire
-merge.
+A merge moves marketing and operating flight references, records the target
+and marks the source merged in one transaction. A failed move rolls back
+the entire merge.
 
-Rejected records remain readable only through authorized existing domain
-references and admin history; they cannot be selected for new records. Editing
-a future flight that references one must require a replacement.
+Rejected records remain readable through authorized existing references
+and admin history. They cannot be selected for new flights. Editing a flight
+that references a rejected airline requires a replacement.
 
 Review metadata records the moderator, review time, and outcome. This change
 does not add reopening or multi-stage review.
@@ -180,9 +178,9 @@ direct `instance of: airline` records (`P31 = Q46970`), without subclass
 closure. It emits one identity/evidence row per QID and non-deprecated country,
 inception, dissolution, IATA, or ICAO statement so repeated claims do not form
 a Cartesian product. Country evidence includes both the Wikidata country QID
-and any available ISO 3166-1 alpha-2 value (`P297`). An English label is
-required for trusted automatic publication; a row without one remains raw
-diagnostic evidence. All other fields remain optional.
+and any available ISO 3166-1 alpha-2 value (`P297`). Use the English label when
+present and fall back to the multilingual (`mul`) label. Missing or conflicting
+labels leave the QID unresolved. Other fields remain optional.
 
 Acquisition pages the direct-instance set with a server-defined maximum page
 size and a validated QID cursor. Each query selects QIDs whose canonical entity
@@ -211,11 +209,14 @@ catalog fields. Missing optional dates or country evidence remains nullable.
 
 An unlinked incoming row that collides ambiguously with existing approved or
 pending records is retained and diagnosed without an automatic merge. Invalid
-records fail after the raw stage. A record missing from a later complete
-snapshot is marked missing upstream; its canonical airline is not deleted or
+records with a reliable QID remain unresolved after raw staging. Quarantine
+missing or conflicting names, malformed designators and unlinked name
+ambiguities with sanitized issues. Count them as excluded in snapshot totals.
+Fail the item for structural or persistence errors and unusable snapshots.
+A record missing from a later complete snapshot is marked missing upstream; its canonical airline is not deleted or
 made unreferenceable.
 
-The import follows existing at-least-once, fail-fast item semantics and never
+The import follows existing at-least-once delivery semantics and never
 runs during a user search or flight request.
 
 Alternative: OpenFlights. Rejected because its published airline snapshot and

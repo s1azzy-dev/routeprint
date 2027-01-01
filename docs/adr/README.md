@@ -38,8 +38,8 @@ code and RSpec.
 - [ADR 0005: Authentication Foundation](0005-authentication-foundation.md)
 - [ADR 0006: Time Zone And Flight Schedule Time Handling](0006-time-zone-and-flight-schedule-time-handling.md)
 - [ADR 0007: Airport Reference Catalog Boundary](0007-airport-reference-catalog-boundary.md)
-- [ADR 0008: Country Reference Catalog And Boundary Delivery](0008-country-reference-catalog-and-boundary-delivery.md)
-- [ADR 0009: Airline Reference Identity And Moderation](0009-airline-reference-identity-and-moderation.md)
+- [ADR 0008: Country Reference Catalog And Boundary Delivery](0008-country-reference-catalog-and-boundary-delivery.md) — Accepted
+- [ADR 0009: Airline Reference Identity And Moderation](0009-airline-reference-identity-and-moderation.md) — Accepted
 - [ADR 0010: Flight Route Geometry](0010-flight-route-geometry.md)
 - [ADR 0011: Local agent database access](0011-local-agent-database-access.md)
 

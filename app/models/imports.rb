@@ -15,6 +15,11 @@ module Imports
       Digest::SHA256.hexdigest(JSON.generate(canonical))
     end
 
+    # Serializes nested keys consistently while preserving array order.
+    def canonical_json(value)
+      JSON.generate(canonicalize(value))
+    end
+
     def canonicalize(value)
       case value
       when Hash

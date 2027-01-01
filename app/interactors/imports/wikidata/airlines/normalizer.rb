@@ -108,6 +108,9 @@ module Imports
             return failure(:invalid_designator, designator: "#{system}:#{code} has conflicting validity") if ranges.many?
 
             range = ranges.first || [ nil, nil ]
+            if range.all? && range.first > range.last
+              return failure(:invalid_designator, designator: "#{system}:#{code} has reversed validity")
+            end
             normalized << {
               "system" => system,
               "code" => code,

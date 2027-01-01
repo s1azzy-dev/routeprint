@@ -1,5 +1,16 @@
 # Changes
 
+## 2027-01-01
+
+- Accepted ADRs 0008 and 0009 for country and airline catalogs. Quarantine
+  Wikidata rows with invalid evidence or ambiguous names, preserve linked
+  identities and reject overlapping pages before publication. Reordered
+  Wikidata evidence no longer creates redundant snapshots.
+- Keep distinct OurAirports source IDs separate when airport codes collide.
+  Existing links remain unchanged.
+- Assign the import run ID directly during staging and normalization to avoid
+  scanning a growing Rails association for every persisted source record.
+
 ## 2026-12-30
 
 - Require a canonical country for each place. The migration backfills known

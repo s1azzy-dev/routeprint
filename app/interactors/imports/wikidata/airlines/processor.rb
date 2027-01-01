@@ -11,6 +11,8 @@ module Imports
       #   Imports::Wikidata::Airlines::Processor.call(input: { run:, item: })
       # @param input [Hash] import run and its catalog run item
       class Processor < ApplicationInteractor
+        INVALID_EVIDENCE = %i[missing_name ambiguous_name invalid_designator].freeze
+
         option :input
         option :parser, default: -> { Imports::Wikidata::Airlines::Parser }
         option :normalizer, default: -> { Imports::Wikidata::Airlines::Normalizer }
@@ -31,7 +33,15 @@ module Imports
           item = input.fetch(:item)
           pages = yield acquire_and_parse_pages(run:, item:)
           source_records = yield persist_raw_records(run:, pages:)
-          stats = yield normalize_and_apply(run:, source_records:)
+          processed = yield normalize_and_apply(run:, item:, source_records:)
+          return fail_with(code: :incomplete_snapshot) if processed.zero?
+
+          stats = {
+            "processed_count" => processed,
+            "excluded_count" => source_records.size - processed,
+            "succeeded_count" => processed,
+            "issue_count" => run.issues.where(run_item: item).count
+          }
 
           Success(stats:)
         end
@@ -48,14 +58,14 @@ module Imports
           (1..max_pages).each do |page_number|
             artifact = yield find_or_download_page(run:, item:, params:, page_number:, after_qid:, page_size:)
             page = yield parse_page(artifact:, page_number:)
+            if after_qid && page.fetch(:records).any? { |row| row.fetch(:raw_payload).fetch("qid") <= after_qid }
+              return fail_with(code: :non_advancing_page_cursor, errors: { page_number: [ page_number ] })
+            end
+
             pages << page
             return Success(pages) if page.fetch(:qid_count) < page_size
 
-            next_qid = page.fetch(:last_qid)
-            unless next_qid.present? && (after_qid.nil? || next_qid > after_qid)
-              return fail_with(code: :non_advancing_page_cursor, errors: { page_number: [ page_number ], after_qid: [ after_qid ], last_qid: [ next_qid ] })
-            end
-            after_qid = next_qid
+            after_qid = page.fetch(:last_qid)
           end
 
           fail_with(code: :source_page_limit_exceeded, errors: { max_pages: [ max_pages ] })
@@ -96,119 +106,74 @@ module Imports
         end
 
         def persist_raw_records(run:, pages:)
-          persisted = []
-          failure = nil
-
-          ApplicationRecord.transaction do
-            pages.flat_map { |page| page.fetch(:records) }.each do |record|
+          in_transaction do
+            records = pages.flat_map { |page| page.fetch(:records) }.map do |record|
               raw_payload = record.fetch(:raw_payload)
-              result = persist_source_record.call(
+              result = yield persist_source_record.call(
                 input: {
-                  phase: "raw",
-                  source: run.source,
-                  run:,
-                  record: {
-                    record_kind: "airline",
-                    external_uid: raw_payload.fetch("qid"),
-                    raw_payload:
-                  }
+                  phase: "raw", source: run.source, run:,
+                  record: { record_kind: "airline", external_uid: raw_payload.fetch("qid"), raw_payload: }
                 }
               )
-              unless result.success?
-                failure = result.failure
-                raise ActiveRecord::Rollback
-              end
-
-              persisted << result.value!.fetch(:source_record)
+              result.fetch(:source_record)
             end
+            Success(records)
           end
-
-          return Failure(failure) if failure
-
-          Success(persisted)
-        rescue KeyError => error
-          fail_with(code: :validation_error, errors: { record: [ error.message ] })
         end
 
-        def normalize_and_apply(run:, source_records:)
-          failure = nil
-          failed_source_record = nil
-          processed_count = 0
+        def normalize_and_apply(run:, item:, source_records:)
+          ambiguous = ambiguous_new_ids(run.source, source_records)
 
-          ApplicationRecord.transaction do
-            source_records.each do |source_record|
-              failed_source_record = source_record
-              normalized_result = normalizer.call(source_record.raw_payload)
-              unless normalized_result.success?
-                failure = normalized_result.failure
-                raise ActiveRecord::Rollback
-              end
-
-              normalized = normalized_result.value!
-              persist_result = persist_source_record.call(
-                input: {
-                  source: run.source,
-                  run:,
-                  record: {
-                    record_kind: normalized.fetch(:record_kind),
-                    external_uid: normalized.fetch(:external_uid),
-                    raw_payload: source_record.raw_payload,
-                    normalized_payload: normalized.fetch(:normalized_payload)
-                  }
-                }
-              )
-              unless persist_result.success?
-                failure = persist_result.failure
-                raise ActiveRecord::Rollback
-              end
-
-              apply_result = apply_record.call(input: { source_record: persist_result.value!.fetch(:source_record), run:, item: input.fetch(:item) })
-              unless apply_result.success?
-                failure = apply_result.failure
-                raise ActiveRecord::Rollback
-              end
-              processed_count += 1
+          in_transaction do
+            processed = 0
+            source_records.each do |record|
+              applied = yield process_record(run:, item:, record:, ambiguous: ambiguous.include?(record.id))
+              processed += 1 if applied
             end
 
-            reconciliation = reconcile_missing_upstream.call(input: { run: }) if run.mode_full?
-            if reconciliation&.failure?
-              failure = reconciliation.failure
-              raise ActiveRecord::Rollback
-            end
+            # Keep diagnostics for an entirely quarantined snapshot without reconciling it.
+            yield reconcile_missing_upstream.call(input: { run: }) if processed.positive? && run.mode_full?
+            Success(processed)
           end
-
-          if failure
-            persist_failure_issue(run:, source_record: failed_source_record, failure:)
-            return Failure(failure)
-          end
-
-          Success(
-            "processed_count" => processed_count,
-            "succeeded_count" => processed_count,
-            "issue_count" => run.issues.where(run_item: input.fetch(:item)).count
-          )
-        rescue KeyError => error
-          fail_with(code: :validation_error, errors: { record: [ error.message ] })
         end
 
-        def persist_failure_issue(run:, source_record:, failure:)
-          return unless source_record
+        def ambiguous_new_ids(source, records)
+          groups = records.group_by { |record| record.raw_payload["name"]&.squish&.downcase }
+          groups.delete(nil)
+          duplicates = groups.values.select(&:many?).flatten.map(&:id).to_set
+          duplicates.subtract(source.source_records.joins(:airline_source_link).pluck(:id))
+        end
 
-          code = failure.fetch(:code).to_s
-          stage = %w[missing_external_uid missing_name ambiguous_name invalid_designator].include?(code) ? "normalize" : "apply"
-          issue = run.issues.find_or_initialize_by(
-            run_item: input.fetch(:item),
-            source_record:,
-            stage:,
-            code:
+        def process_record(run:, item:, record:, ambiguous:)
+          result = normalizer.call(record.raw_payload)
+          if result.failure? && INVALID_EVIDENCE.include?(result.failure.fetch(:code))
+            return quarantine(run:, item:, record:, code: result.failure.fetch(:code))
+          end
+          normalized = yield result
+          return quarantine(run:, item:, record:, code: :ambiguous_airline_match) if ambiguous
+
+          persisted = yield persist_source_record.call(
+            input: { source: run.source, run:, record: normalized.merge(raw_payload: record.raw_payload) }
           )
-          issue.assign_attributes(
-            severity: "error",
-            status: "open",
-            message: "Wikidata airline record failed #{stage}",
-            details: {}
-          )
-          issue.save!
+          source_record = persisted.fetch(:source_record)
+          applied = apply_record.call(input: { source_record:, run:, item: })
+          if applied.failure? && applied.failure.fetch(:code) == :ambiguous_airline_match
+            return quarantine(run:, item:, record: source_record, code: :ambiguous_airline_match)
+          end
+
+          yield applied
+          Success(true)
+        end
+
+        def quarantine(run:, item:, record:, code:)
+          return fail_with(code: :validation_error, errors: record.errors.to_hash) unless record.update(status: "unresolved")
+
+          stage = INVALID_EVIDENCE.include?(code) ? "normalize" : "match"
+          issue = run.issues.find_or_initialize_by(run_item: item, source_record: record, stage:, code: code.to_s)
+          issue.assign_attributes(severity: "error", status: "open", message: "Wikidata airline record failed #{stage}", details: {})
+          return fail_with(code: :validation_error, errors: issue.errors.to_hash) unless issue.save
+
+          Success(false)
         end
       end
     end

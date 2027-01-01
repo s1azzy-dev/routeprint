@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Imports::Wikidata::Airlines::Processor, type: :interactor do
+  subject(:result) { Imports::SourceProcessor.call(input: { run:, item: }) }
+
   let!(:source) do
     create(:imports_source, key: "wikidata_airlines", provider_key: "wikidata", dataset_key: "airlines", target_kind: "airline", fetch_mode: "api", license_key: "cc0")
   end
@@ -42,20 +44,132 @@ RSpec.describe Imports::Wikidata::Airlines::Processor, type: :interactor do
     expect(Airline.find_by!(name: "Myanmar National Airlines").designators.pluck(:code)).to contain_exactly("UB", "UBA")
   end
 
-  it "retains the complete raw stage and rolls back canonical writes on an invalid row" do
-    capture_page(run:, item:, document: fixture_document)
+  context "with a catalog namesake" do
+    let!(:existing) { create(:airline, :approved, name: "TRADEWINDS airlines") }
 
-    expect(result).to be_failure
-    expect(result.failure.fetch(:code)).to eq(:missing_name)
-    expect([
-      Imports::SourceRecord.where(source:).count,
-      Imports::SourceRecord.where(source:, status: "staged").count,
-      Imports::AirlineSourceLink.count,
-      Airline.count
-    ]).to eq([ 5, 5, 0, 0 ])
-    expect(run.issues.pluck(:source_record_id, :stage, :code)).to eq([
-      [ Imports::SourceRecord.find_by!(external_uid: "Q102428077").id, "normalize", "missing_name" ]
-    ])
+    before { capture_page(run:, item:, document: valid_document) }
+
+    it "keeps the unlinked QID unresolved and applies the other records" do
+      expect(result.value![:stats]).to include("processed_count" => 3, "excluded_count" => 1)
+      record = source.source_records.find_by!(external_uid: "Q100153989")
+      expect(record).to be_status_unresolved
+      expect(record.issues.sole).to have_attributes(code: "ambiguous_airline_match", stage: "match")
+      expect(record.airline_source_link).to be_nil
+      expect(existing.reload.name).to eq("TRADEWINDS airlines")
+      expect(Imports::AirlineSourceLink.count).to eq(3)
+    end
+  end
+
+  context "when a short final page overlaps the previous page" do
+    before do
+      set_page_bounds(page_size: 2, max_pages: 3)
+      capture_page(run:, item:, document: document_for("Q100153989", "Q101208211"))
+      capture_page(run:, item:, document: document_for("Q101208211"), page_number: 2, after_qid: "Q101208211")
+    end
+
+    it "rejects the snapshot before staging or publishing" do
+      expect(result.failure[:code]).to eq(:non_advancing_page_cursor)
+      expect(Imports::SourceRecord).not_to exist
+      expect(Airline).not_to exist
+    end
+  end
+
+  context "when a previous complete snapshot was larger" do
+    before do
+      create(:imports_run, source:, mode: "full", status: "succeeded", stats: { "processed_count" => 6 })
+      capture_page(run:, item:, document: fixture_document)
+    end
+
+    it "retains raw evidence and rolls back canonical writes and reconciliation" do
+      expect(result.failure[:code]).to eq(:incomplete_snapshot)
+      expect(source.source_records.count).to eq(5)
+      expect(Airline).not_to exist
+      expect(Imports::AirlineSourceLink).not_to exist
+      expect(Imports::RecordSnapshot).not_to exist
+    end
+  end
+
+  context "when a linked QID supplies a reversed designator interval" do
+    let!(:airline) { create(:airline, :approved, name: "Original") }
+    let!(:record) { create(:imports_source_record, source:, record_kind: "airline", external_uid: "Q1156345", status: "applied") }
+
+    before do
+      create(:imports_airline_source_link, source_record: record, airline:)
+      document = valid_document.deep_dup
+      binding = document.fetch("results").fetch("bindings").find { |entry| entry.key?("start") && entry.key?("end") }
+      binding.fetch("startPrecision")["value"] = "11"
+      binding.fetch("start")["value"] = "2020-01-01T00:00:00Z"
+      capture_page(run:, item:, document:)
+    end
+
+    it "preserves the canonical airline and link while quarantining the new evidence" do
+      expect(result.value![:stats]).to include("processed_count" => 3, "excluded_count" => 1)
+      expect(record.reload).to be_status_unresolved
+      expect(record.issues.sole.code).to eq("invalid_designator")
+      expect(record.airline_source_link.airline).to eq(airline)
+      expect(airline.reload.name).to eq("Original")
+      expect(airline.designators).to be_empty
+    end
+  end
+
+  it "quarantines missing labels without dropping valid records" do
+    capture_page(run:, item:, document: fixture_document)
+    expect(result.value![:stats]).to include("processed_count" => 4, "excluded_count" => 1)
+    record = source.source_records.find_by!(external_uid: "Q102428077")
+    expect(record).to be_status_unresolved
+    expect(record.issues.sole).to have_attributes(stage: "normalize", code: "missing_name")
+    expect(record.airline_source_link).to be_nil
+    expect(Airline.count).to eq(4)
+  end
+
+  context "when two incoming QIDs have the same normalized name" do
+    let(:document) do
+      valid_document.deep_dup.tap do |page|
+        page.fetch("results").fetch("bindings").each do |binding|
+          case binding.dig("name", "value")
+          when "Union of Burma Airways" then binding["name"]["value"] = "Shared Air"
+          when "Myanmar National Airlines" then binding["name"]["value"] = "SHARED   Air"
+          end
+        end
+      end
+    end
+
+    before { capture_page(run:, item:, document:) }
+
+    it "quarantines both unlinked namesakes" do
+      expect(result.value![:stats]).to include("processed_count" => 2, "excluded_count" => 2)
+      expect(Airline.where(normalized_name: "shared air")).not_to exist
+      expect(run.issues.where(code: "ambiguous_airline_match").count).to eq(2)
+    end
+
+    context "when one QID already has an established link" do
+      let!(:airline) { create(:airline, :approved, name: "Original") }
+      let!(:record) { create(:imports_source_record, source:, record_kind: "airline", external_uid: "Q101208211", status: "applied") }
+
+      before { create(:imports_airline_source_link, source_record: record, airline:) }
+
+      it "updates the linked airline and leaves the new namesake unresolved" do
+        expect(result.value![:stats]).to include("processed_count" => 3, "excluded_count" => 1)
+        expect(Airline.where(normalized_name: "shared air").sole).to eq(airline)
+        expect(source.source_records.status_unresolved.sole.external_uid).to eq("Q101208285")
+      end
+    end
+  end
+
+  context "with an invalid ICAO designator" do
+    before do
+      document = valid_document.deep_dup
+      binding = document.fetch("results").fetch("bindings").find { |entry| entry.dig("rowKind", "value") == "icao_designator" }
+      binding.fetch("value")["value"] = "KG"
+      capture_page(run:, item:, document:)
+    end
+
+    it "retains the evidence without publishing the carrier" do
+      expect(result.value![:stats]).to include("excluded_count" => 1)
+      record = run.issues.find_by!(code: "invalid_designator").source_record
+      expect(record).to be_status_unresolved
+      expect(record.airline_source_link).to be_nil
+    end
   end
 
   it "is idempotent across duplicate delivery and a successor full run" do
@@ -77,8 +191,10 @@ RSpec.describe Imports::Wikidata::Airlines::Processor, type: :interactor do
   end
 
   it "lets a full retry successor safely reprocess a failed raw stage" do
-    capture_page(run:, item:, document: fixture_document)
-    expect(result).to be_failure
+    capture_page(run:, item:, document: document_for("Q102428077"))
+    expect(result.failure[:code]).to eq(:incomplete_snapshot)
+    expect(Airline).not_to exist
+    expect(run.issues.sole.code).to eq("missing_name")
     successor, successor_item = successor_run(prior_status: "failed")
     capture_page(run: successor, item: successor_item, document: valid_document)
 
@@ -86,6 +202,22 @@ RSpec.describe Imports::Wikidata::Airlines::Processor, type: :interactor do
     expect(successor_result).to be_success
     expect(successor.retry_of_run).to eq(run)
     expect(Airline.count).to eq(4)
+  end
+
+  context "when the provider changes only the order of evidence" do
+    before { capture_page(run:, item:, document: valid_document) }
+
+    it "reuses snapshots without losing evidence" do
+      expect(result).to be_success
+      successor, successor_item = successor_run
+      reordered = valid_document.deep_dup
+      reordered.fetch("results").fetch("bindings").reverse!
+      capture_page(run: successor, item: successor_item, document: reordered)
+
+      expect(described_class.call(input: { run: successor, item: successor_item })).to be_success
+      expect(Imports::RecordSnapshot.count).to eq(4)
+      expect(Airline.find_by!(name: "Myanmar National Airlines").designators.pluck(:code)).to contain_exactly("UB", "UBA")
+    end
   end
 
   it "records a changed snapshot and updates only the linked airline" do
@@ -146,10 +278,6 @@ RSpec.describe Imports::Wikidata::Airlines::Processor, type: :interactor do
   end
 
   private
-
-  def result
-    @result ||= Imports::SourceProcessor.call(input: { run:, item: })
-  end
 
   def valid_document
     @valid_document ||= fixture_document.deep_dup.tap do |document|

@@ -100,6 +100,10 @@ exact dependency versions. The current stack and features are listed below.
   owner-only detail/edit/delete pages at `/flights`
 - Place and airport reference foundation with PostGIS points and localized names
 - Admin-only airport catalog with pagination, editing, and safe deletion
+- Canonical airport territories with English and Russian names and a versioned
+  Natural Earth boundary asset keyed by country code
+- Global airline search, pending submissions, historical codes and a protected
+  unknown carrier for flights without a marketing airline
 - Admin-only airline moderation and airport, country and airline import histories with guarded start actions
 - Solid Queue for background jobs in development and production
 - MapLibre home map with an OpenFreeMap vector basemap, private great-circle

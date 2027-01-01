@@ -19,6 +19,7 @@
 - [x] 2.7 Update the catalog start wrapper and request coverage for one queued
   composite run and one work item, with initiator tracking.
 - [x] 2.8 Add the `Admin/Imports/Countries/Index` Inertia page and component coverage reusing the established airport-import table, button, empty state, pagination, and current-navigation behaviour.
+- [x] 2.9 Preserve distinct OurAirports IDs on code collisions during real-data refresh.
 
 ## 3. Static Boundary Asset
 
@@ -28,6 +29,6 @@
 
 ## 4. Documentation, Migration Completion, And Verification
 
-- [ ] 4.1 Update ADR 0008 from proposed to accepted when the implemented source, association, and boundary decisions match this design; update `docs/adr/README.md` and `CHANGES.md`.
+- [x] 4.1 Update ADR 0008 from proposed to accepted when the implemented source, association, and boundary decisions match this design; update `docs/adr/README.md` and `CHANGES.md`.
 - [x] 4.2 After the initial refresh has zero unmatched place codes, add the follow-up migration/specs that require `places.country_id` and retire `places.country_code`.
-- [ ] 4.3 Run focused model/import/migration specs, `make agent-verify-fast`, `bin/openspec validate --all --strict`, and `make verify-fast`; run `make verify` before publication.
+- [x] 4.3 Run focused model/import/migration specs, `make agent-verify-fast`, `bin/openspec validate --all --strict`, and `make verify-fast`; run `make verify` before publication.
