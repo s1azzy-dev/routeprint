@@ -11,15 +11,18 @@ Before starting an item:
    architecture decision is required.
 3. Remove the item after the change is implemented and archived.
 
-## Audit follow-up
+## Next · Single-owner production launch
 
-- Fix the remaining findings in the [2026-12-19 audit plan](AUDIT_2026-12-19.md).
-  Track verification and closure there.
-
-## Private production launch
-
-Use the [production checklist](PRODUCTION_CHECKLIST.md) for the first
-owner-only deployment and recovery rehearsal. Public access remains in P2.
+Track observability and later reliability work in the [production roadmap](PRODUCTION_PLAN.md).
+Follow the [launch checklist](PRODUCTION_CHECKLIST.md) in order. Prepare and
+rehearse locally first. Provision a VPS only after the local checks pass.
+Use disposable records until recovery is proven. The [audit](AUDIT_2026-12-19.md)
+tracks closure evidence for deployment (07) and password recovery (04).
+Protect the first admin registration, disable password reset while application
+mail is off and verify the empty guest map. Check IP handling and shared
+limits on exposed actions before guest access. Defer general registration to P2.
+Implement reference file retention and restore checks from section 5
+before relying on database-only backups.
 
 ## P1: Flight History MVP
 
@@ -37,6 +40,11 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
   the flight counts.
 
 ### Reference imports
+
+The country and airline changes are archived. Use live providers for the
+private rehearsal. Revisit the items below if a target check fails or the
+owner needs local flight times. Check historical links before reusing an
+existing database. A fresh installation has no legacy links to split.
 
 - Find a reliable source for airport IANA time zones. Track provenance and
   leave the zone unknown when a safe match cannot be established.
@@ -57,8 +65,8 @@ owner-only deployment and recovery rehearsal. Public access remains in P2.
 
 5. Add landing/onboarding flow.
 6. Add privacy/export/delete-account copy and behavior.
-7. Enforce shared abuse limits across web processes and verify trusted proxy addresses before public launch.
-8. Add mandatory email verification before public launch, email import, or
+7. Extend shared limits to newly enabled endpoints and recheck proxy trust.
+8. Add mandatory email verification before open registration, email import, or
    OAuth account linking.
 
 ## P3: Post-MVP Expansion

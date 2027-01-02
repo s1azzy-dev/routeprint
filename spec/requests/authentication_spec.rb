@@ -57,6 +57,14 @@ RSpec.describe "Authentication", type: :request do
   end
 
   describe "POST /sign_up" do
+    it "keeps registration open for additional members outside production" do
+      create(:user)
+      post sign_up_path, params: sign_up_params
+
+      expect(response).to redirect_to(dashboard_path)
+      expect(User.find_by!(primary_email: "new@example.com").role).to eq("member")
+    end
+
     it "registers the user, creates a session, redirects to dashboard, and sets the signed cookie" do
       expect { post sign_up_path, params: sign_up_params(email: " New@Example.COM ", locale: "ru") }
         .to change(User, :count).by(1)

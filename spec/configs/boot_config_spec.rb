@@ -3,7 +3,10 @@
 require "rails_helper"
 
 RSpec.describe BootConfig do
-  after do
+  # Reload only after RSpec has restored the real Rails.env.
+  around do |example|
+    example.run
+  ensure
     load_settings!
   end
 

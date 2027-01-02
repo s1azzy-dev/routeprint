@@ -26,7 +26,8 @@ travel data under your control.
 | Current feature specifications and active changes | [`openspec/`](openspec/) |
 | Prioritized unimplemented work | [`docs/TODO.md`](docs/TODO.md) |
 | Audit findings and remediation | [2026-12-19 audit](docs/AUDIT_2026-12-19.md) |
-| Private deployment and launch readiness | [`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md) |
+| Production operations and observability roadmap | [`docs/PRODUCTION_PLAN.md`](docs/PRODUCTION_PLAN.md) |
+| Single-owner deployment and launch readiness | [`docs/PRODUCTION_CHECKLIST.md`](docs/PRODUCTION_CHECKLIST.md) |
 | Architecture decisions | [`docs/adr/README.md`](docs/adr/README.md) |
 | Frontend design workflow | [`docs/frontend/DESIGN_GUIDE.md`](docs/frontend/DESIGN_GUIDE.md) |
 | Change history | [`CHANGES.md`](CHANGES.md) |
@@ -92,6 +93,10 @@ exact dependency versions. The current stack and features are listed below.
 - OpenSpec 2.5.0
 - Debian 13 (Trixie) application containers, Docker Compose and devcontainer support
 - Authentication, sessions, registration, sign-in/sign-out, and password reset
+- Production registration requires an empty user table and a match with
+  `REGISTRATION_EMAIL`. A blank value closes registration. Matching
+  `ADMIN_EMAILS` grants admin at signup only. Protect the
+  [first registration](docs/PRODUCTION_CHECKLIST.md) before exposing the site.
 - Successful sign-in opens the home map at `/`
 - Persistent form alerts and field errors with icons and accessible descriptions
 - Protected dashboard
