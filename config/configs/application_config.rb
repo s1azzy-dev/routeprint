@@ -8,12 +8,6 @@ class ApplicationConfig
   OptionalInteger = Types::Params::Integer.optional
   StorageService = Types::Symbol.constructor { _1.to_s.to_sym }
 
-  setting :registration do
-    setting :restricted, constructor: Types::Bool
-    setting :email, constructor: Types::String.optional
-    setting :admin_emails, constructor: Types::String
-  end
-
   setting :urls do
     setting :host, constructor: Types::String.constrained(filled: true)
     setting :port, constructor: OptionalInteger

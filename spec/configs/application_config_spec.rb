@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "open3"
 require "rails_helper"
 
 RSpec.describe ApplicationConfig do
@@ -14,19 +13,6 @@ RSpec.describe ApplicationConfig do
 
       expect_application_settings!
     end
-  end
-
-  it "enables restricted registration on production boot with the configured addresses" do
-    env = { "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1", "DB_HOST" => "127.0.0.1",
-            "DATABASE_URL" => nil, "QUEUE_DATABASE_URL" => nil, "REGISTRATION_EMAIL" => "owner@example.com",
-            "ADMIN_EMAILS" => "member@example.com,owner@example.com" }
-    probe = <<~RUBY
-      settings = ApplicationConfig.config.registration
-      abort unless settings.restricted && settings.email == ENV.fetch("REGISTRATION_EMAIL")
-      abort unless settings.admin_emails == ENV.fetch("ADMIN_EMAILS")
-    RUBY
-    _, _, status = Open3.capture3(env, RbConfig.ruby, "-r./config/environment", "-e", probe)
-    expect(status).to be_success
   end
 
   it "omits blank optional url ports" do

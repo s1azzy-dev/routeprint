@@ -5,7 +5,7 @@ requirements, monitoring options and work beyond the first release.
 
 One owner, one x86_64 Linux VPS, Docker, Kamal 2, PostgreSQL/PostGIS and
 GitHub Actions. Keep Compose for development. Promote a verified commit from
-`main` manually. Guests see an empty map. Registration accepts one configured address.
+`main` manually. Guests see an empty map. Production has no public sign-up routes.
 
 **Current stage · 2027-01-01** — planning, no VPS required. [CI for dc352f7](https://github.com/s1azzy-dev/routeprint/actions/runs/53131212083)
 passed all five jobs. The [audit](AUDIT_2026-12-19.md) records earlier
@@ -41,14 +41,9 @@ Keep credentials, private records and provider payloads out of evidence.
   copies in Bitwarden. No Bitwarden access is required by the workflows.
 - Serve an empty public map. Never include the owner's routes, counts,
   airports, files or history in guest responses, including Inertia props.
-- Use the normal public sign-up form. Accept only the normalized email in
-  server-side `REGISTRATION_EMAIL`. Missing or blank configuration closes
-  registration. For all other addresses and already registered accounts,
-  return the same localized error (“Регистрация сейчас закрыта” in Russian).
-  Keep configured addresses out of public responses. Defer application mail.
-- Assign the admin role automatically at registration when the accepted
-  normalized email is in the comma-separated server-side `ADMIN_EMAILS` list.
-  Otherwise create a member. This list grants no permission to register.
+- Provision the first administrator via the operator terminal after web and
+  database preparation. Keep the existing admin on subsequent releases.
+  Local development and test registration creates members only.
 - Defer password recovery to SMTP rollout. No custom reset command or
   offline recovery feature for this release.
 - Use UptimeRobot and Healthchecks.io for email alerts independently of Rails.
@@ -58,33 +53,36 @@ Keep credentials, private records and provider payloads out of evidence.
   the [restore rehearsal](#5-prove-recovery-and-prepare-operations-locally)
   passes with empty storage. Future user uploads require a separate policy.
 
+### First administrator
+
+1. Verify the intended host, SSH host key and deployed image. Use a trusted
+   interactive terminal without input recording. Install the Kamal CLI on
+   the operator machine matching [Gemfile.lock](../Gemfile.lock). The target
+   requires the production `config/deploy.yml` and a running web container.
+2. From the checkout run `make production-admin-create`. Kamal reuses the
+   primary container and runs `bin/rails admin:create`. Enter email, password
+   and confirmation at the hidden prompts. Use Bitwarden for the password.
+   Never put credentials in command arguments, environment, CI or transcripts.
+3. Sign in through the normal form and verify admin access. No browser session
+   is created by the task. On validation failure correct the input and retry.
+   If any user exists, stop and check the target and account state. The task
+   never promotes an existing member or replaces credentials.
+4. Remove obsolete `REGISTRATION_EMAIL` and `ADMIN_EMAILS` settings before
+   rollback. Block sign-up at the edge before deploying an older release
+   that may offer registration. Existing accounts and roles are unchanged.
+
 ### Decisions and tests before exposure
 
-- [ ] Resolve the first-registration risk before launch. [Registration](../app/controllers/registrations_controller.rb)
-  immediately starts a session. Without mailbox verification, anyone who
-  registers the configured admin address first gains admin access, including
-  catalog edits and imports. A generic error cannot prevent this. Proposed
-  mitigation: temporarily restrict sign-up GET and POST to the owner's IP
-  at the proxy, register via the normal form, then close registration.
-  Repeat on any fresh installation. If the address is unexpectedly taken,
-  stop launch, revoke access and investigate changes before proceeding.
-- [x] [Request tests](../spec/requests/production_registration_spec.rb)
-  cover production eligibility, normalized roles, ignored client roles,
-  concurrent requests and localized HTTP 422 responses. An existing user,
-  including a suspended one, closes registration even if settings change.
-  Role changes in config do not change stored privileges on sign-in.
-  [Boot coverage](../spec/configs/application_config_spec.rb) checks that
-  production loads both settings. Development and test keep open sign-up.
-- [ ] Before first sign-up verify the owner is in both settings. A blank
-  admin list creates a member. An eligible address with invalid credentials
-  receives validation feedback, so do not rely on the email being secret.
-  Clear `REGISTRATION_EMAIL` and restart web after sign-up to keep it
-  closed even if the last account is removed. Before rolling back to a
-  build without these checks, block registration at the proxy.
+- [x] [Production boot](../spec/requests/production_registration_spec.rb)
+  verifies sign-in without a sign-up URL and HTTP 404 for both sign-up
+  methods. [Terminal tests](../spec/tasks/admin_create_spec.rb) exercise
+  hidden input and repeat execution against an isolated test database.
+- [ ] Rehearse the Make target over real SSH using a disposable installation.
+  Inspect sanitized logs for leakage and confirm the selected container.
 - [ ] Disable password reset links, routes and delivery while application
   mail is off. Keep audit 04 open.
 - [ ] With DNS only, verify TLS at Kamal and test client IP handling and
-  abuse limits across processes before exposing sign-in or registration.
+  abuse limits across processes before exposing sign-in.
   Test direct access to the origin and ensure caches cannot serve one
   user's authenticated responses to another visitor.
 - [ ] Test both monitoring services and review outbound data.
@@ -132,7 +130,6 @@ process replacement and apply across concurrent web processes before exposure.
 | Scope | Inputs to verify |
 | --- | --- |
 | Web and worker | Production Rails environment, `RAILS_MASTER_KEY`, `APP_HOST`, HTTPS URLs, `SOLID_QUEUE_IN_PUMA=false`, `ACTIVE_STORAGE_SERVICE=local` |
-| Registration | Server-only `REGISTRATION_EMAIL` and `ADMIN_EMAILS`. Keep both out of Inertia props, assets and logs. |
 | Database | Private `DB_HOST`, `DB_PORT`, `DB_USER`, distinct `DB_NAME` and `DB_QUEUE_NAME`, `ROUTEPRINT_DATABASE_PASSWORD` |
 | Capacity | `RAILS_MAX_THREADS`, `JOB_CONCURRENCY`, `DB_POOL`, `DB_MAX_CONNECTIONS`, `IMPORT_ITEM_TTL_MINUTES`, `RAILS_LOG_LEVEL` |
 | Future application mail only | `MAIL_FROM`, `SMTP_ADDRESS`, `SMTP_PORT` (default 587), `SMTP_USERNAME`, `SMTP_PASSWORD`, STARTTLS |
@@ -325,12 +322,12 @@ targets. Record any checks that depend on real infrastructure below.
 - [ ] Configure DNS, TLS and the proxy after local exposure checks pass.
   Verify both image digests and record the deployment in GitHub. Test
   redirects, host handling, certificate trust and internal health.
-- [ ] Use the agreed first-registration procedure. Register through the
-  form and verify automatic admin assignment. Verify sign-in, sign-out,
-  session persistence and log redaction. Confirm reset endpoints are unavailable and no mail is queued.
-- [ ] From an external network test the empty map, direct origin, client IP handling and limits.
-  Verify registration cannot create another account, including by direct
-  POST. Guests cannot read history or files. Members cannot access admin tools.
+- [ ] Provision the first admin as described in section 1. Verify sign-in,
+  sign-out, session persistence and log redaction. Confirm reset endpoints
+  are unavailable and no mail is queued.
+- [ ] From an external network test the empty map, direct origin, client IP
+  handling and limits. Check GET and POST /sign_up return 404. Guests
+  cannot read history or files. Members cannot access admin tools.
 - [ ] Confirm [seeds](../db/seeds.rb) registered `country_catalog`,
   `ourairports_airports` and `wikidata_airlines`. On an existing installation
   run `bin/rails db:seed` in the release container and verify preserved IDs

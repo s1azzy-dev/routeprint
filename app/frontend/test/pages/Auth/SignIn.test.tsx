@@ -52,6 +52,17 @@ describe("Auth/SignIn", () => {
     ).toHaveAttribute("href", "/password-reset/new")
   })
 
+  it("hides the entire registration prompt when sign-up is closed", () => {
+    renderInertiaPage(SignIn, {
+      ...props,
+      urls: { ...props.urls, signUp: null },
+    })
+
+    expect(screen.queryByText("New here?")).not.toBeInTheDocument()
+    expect(screen.queryByText("Create an account")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeVisible()
+  })
+
   it("renders a generic error without password values", () => {
     renderInertiaPage(SignIn, {
       ...props,

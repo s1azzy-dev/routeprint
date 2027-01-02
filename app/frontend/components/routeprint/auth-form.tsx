@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 type AuthPageShellProps = {
   children: ReactNode
   heading: string
-  switchHref: string
+  switchHref: string | null
   switchLink: string
   switchPrompt: string
 }
@@ -24,15 +24,17 @@ export function AuthPageShell({
     <main className="min-h-screen bg-background text-foreground">
       <section className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-6 py-12">
         <h1 className="text-3xl font-semibold">{heading}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          {switchPrompt}{" "}
-          <Link
-            className="font-medium text-primary hover:underline"
-            href={switchHref}
-          >
-            {switchLink}
-          </Link>
-        </p>
+        {switchHref && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {switchPrompt}{" "}
+            <Link
+              className="font-medium text-primary hover:underline"
+              href={switchHref}
+            >
+              {switchLink}
+            </Link>
+          </p>
+        )}
         {children}
       </section>
     </main>

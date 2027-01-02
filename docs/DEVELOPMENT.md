@@ -368,6 +368,12 @@ Migration/schema work:
 
 ## Commands
 
+The host-only deployment target `make production-admin-create` invokes
+the operator's local Kamal CLI using the existing SSH configuration.
+The interactive Rails task runs inside the deployed web container.
+See the [launch checklist](PRODUCTION_CHECKLIST.md) for prerequisites.
+Keep credentials out of Make variables, command lines and CI.
+
 Prefer `Makefile` targets.
 
 ### Command Environment Contract

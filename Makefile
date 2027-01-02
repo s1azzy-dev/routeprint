@@ -15,6 +15,13 @@ AGENT_DOCKER_SERVICE ?= web
 setup: openspec-install
 	$(COMPOSE) up --build -d
 
+# Operator terminal on the host. Only the remote task reads credentials.
+.PHONY: production-admin-create
+production-admin-create:
+	@test -t 0 && test -t 1 || { echo "An interactive terminal is required." >&2; exit 1; }
+	@test -f config/deploy.yml || { echo "Configure the Kamal production target first." >&2; exit 1; }
+	kamal app exec -i --reuse "bin/rails admin:create"
+
 # Host OpenSpec wrapper targets.
 .PHONY: openspec-generate
 
