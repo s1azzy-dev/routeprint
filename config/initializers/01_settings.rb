@@ -29,10 +29,6 @@ BootConfig.configure do |config|
 end
 
 ApplicationConfig.configure do |config|
-  config.registration.restricted = Rails.env.production?
-  config.registration.email = ENV["REGISTRATION_EMAIL"]
-  config.registration.admin_emails = ENV.fetch("ADMIN_EMAILS", "")
-
   config.urls.host = ENV.fetch("APP_HOST", "localhost")
   config.urls.port = ENV["APP_PORT"]
   config.urls.protocol = Rails.env.production? ? "https" : ENV.fetch("APP_PROTOCOL", "http")

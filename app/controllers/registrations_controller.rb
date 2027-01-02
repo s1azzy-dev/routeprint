@@ -7,16 +7,15 @@ class RegistrationsController < ApplicationController
   end
 
   def create
-    input = registration_params
-    return render_error(t("auth.registrations.closed")) unless User.registration_open_for?(input[:email])
-
-    result = Auth::RegisterUser.call(input:)
+    result = Auth::RegisterUser.call(input: registration_params)
 
     if result.success?
       issue_user_session_for!(result.value![:user], result.value![:user_identity])
       redirect_to dashboard_path, notice: t("auth.registrations.created")
     else
-      render_error(registration_error_message(result.failure))
+      render inertia: "Auth/SignUp",
+        props: sign_up_props(form_error: registration_error_message(result.failure[:errors])),
+        status: :unprocessable_content
     end
   end
 
@@ -53,14 +52,8 @@ class RegistrationsController < ApplicationController
     }
   end
 
-  def render_error(message)
-    render inertia: "Auth/SignUp", props: sign_up_props(form_error: message), status: :unprocessable_content
-  end
-
-  def registration_error_message(failure)
-    return t("auth.registrations.closed") if failure[:code] == :registration_closed
-
-    failure[:errors].to_h.values.flatten.to_sentence.presence || t("auth.registrations.invalid")
+  def registration_error_message(errors)
+    errors.to_h.values.flatten.to_sentence.presence || t("auth.registrations.invalid")
   end
 
   def selected_locale

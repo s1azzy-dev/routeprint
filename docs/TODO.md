@@ -18,7 +18,7 @@ Follow the [launch checklist](PRODUCTION_CHECKLIST.md) in order. Prepare and
 rehearse locally first. Provision a VPS only after the local checks pass.
 Use disposable records until recovery is proven. The [audit](AUDIT_2026-12-19.md)
 tracks closure evidence for deployment (07) and password recovery (04).
-Protect the first admin registration, disable password reset while application
+Rehearse first-admin provisioning over SSH, disable password reset while application
 mail is off and verify the empty guest map. Check IP handling and shared
 limits on exposed actions before guest access. Defer general registration to P2.
 Implement reference file retention and restore checks from section 5

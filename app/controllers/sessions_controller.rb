@@ -46,7 +46,7 @@ class SessionsController < ApplicationController
       formError: form_error,
       urls: {
         passwordReset: new_password_reset_path,
-        signUp: sign_up_path,
+        signUp: (sign_up_path if respond_to?(:sign_up_path)),
         submit: sign_in_path
       },
       values: {

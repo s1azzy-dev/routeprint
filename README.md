@@ -93,10 +93,9 @@ exact dependency versions. The current stack and features are listed below.
 - OpenSpec 2.5.0
 - Debian 13 (Trixie) application containers, Docker Compose and devcontainer support
 - Authentication, sessions, registration, sign-in/sign-out, and password reset
-- Production registration requires an empty user table and a match with
-  `REGISTRATION_EMAIL`. A blank value closes registration. Matching
-  `ADMIN_EMAILS` grants admin at signup only. Protect the
-  [first registration](docs/PRODUCTION_CHECKLIST.md) before exposing the site.
+- Production sign-up is disabled. On a fresh deployment use
+  `make production-admin-create` from a trusted operator terminal.
+  See [first administrator setup](docs/PRODUCTION_CHECKLIST.md).
 - Successful sign-in opens the home map at `/`
 - Persistent form alerts and field errors with icons and accessible descriptions
 - Protected dashboard

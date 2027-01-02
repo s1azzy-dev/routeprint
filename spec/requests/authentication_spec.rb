@@ -40,6 +40,7 @@ RSpec.describe "Authentication", type: :request do
       expect(response).to have_http_status(:ok)
       expect(inertia.component).to eq("Auth/SignIn")
       expect(inertia.props.dig(:urls, :submit)).to eq(sign_in_path)
+      expect(inertia.props.dig(:urls, :signUp)).to eq(sign_up_path)
       expect(inertia.props.dig(:urls, :passwordReset)).to eq(new_password_reset_path)
       expect_inertia_runtime_document!
     end
@@ -59,7 +60,7 @@ RSpec.describe "Authentication", type: :request do
   describe "POST /sign_up" do
     it "keeps registration open for additional members outside production" do
       create(:user)
-      post sign_up_path, params: sign_up_params
+      post sign_up_path, params: sign_up_params.deep_merge(registration: { role: "admin" })
 
       expect(response).to redirect_to(dashboard_path)
       expect(User.find_by!(primary_email: "new@example.com").role).to eq("member")

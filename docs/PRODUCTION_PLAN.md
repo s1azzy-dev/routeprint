@@ -30,7 +30,7 @@ does not imply approval, installation or a release gate.
 ### Constraints and proposed objectives
 
 **Agreed limits.** One operator, one server, public empty guest map and
-restricted registration. Aim for RUB 1,000 per month with a RUB 2,000 ceiling
+closed registration. Aim for RUB 1,000 per month with a RUB 2,000 ceiling
 including the domain, hosting, storage and monitoring. Allow up to five
 minutes of planned migration downtime. Maximum data loss (RPO) and time to
 restore service after host loss (RTO) are each 24 hours.

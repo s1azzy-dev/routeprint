@@ -22,7 +22,7 @@ export type SignInProps = {
   formError: string | null
   urls: {
     passwordReset: string
-    signUp: string
+    signUp: string | null
     submit: string
   }
   values: {

@@ -26,7 +26,6 @@ module Auth
       credentials = input.slice(:password, :password_confirmation)
 
       in_transaction do
-        yield ensure_registration_open(email)
         user = yield create_user(email:, locale:)
         user_identity = yield create_password_identity(user, credentials)
 
@@ -36,20 +35,8 @@ module Auth
 
     private
 
-    def ensure_registration_open(email)
-      return Success() unless ApplicationConfig.config.registration.restricted
-
-      # Serialize first sign-up even when overlapping releases allow different emails.
-      User.connection_pool.with_connection do |connection|
-        connection.execute("SELECT pg_advisory_xact_lock(hashtext('routeprint:first-registration'))")
-      end
-      return Success() if User.uncached { User.registration_open_for?(email) }
-
-      fail_with(code: :registration_closed)
-    end
-
     def create_user(email:, locale:)
-      user = User.new(primary_email: email, locale:, role: User.registration_role(email))
+      user = User.new(primary_email: email, locale:, role: "member")
 
       return Success(user) if user.save
 

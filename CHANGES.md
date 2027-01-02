@@ -1,12 +1,17 @@
 # Changes
 
+## 2027-01-02
+
+- Replaced production email-based sign-up with `make production-admin-create`
+  for the first administrator. Production no longer routes sign-up. Local
+  registration creates members. Existing accounts keep their roles.
+
 ## 2027-01-01
 
 - Added a [production operations roadmap](docs/PRODUCTION_PLAN.md) covering
   observability, reliability targets, incident response and phased adoption.
-- Production sign-up now requires an empty user table and a matching
-  `REGISTRATION_EMAIL`. Only accepted addresses listed in `ADMIN_EMAILS`
-  become admins. Existing roles and development/test sign-up are unchanged.
+- Initially limited production sign-up to a configured email address.
+  Replaced by operator provisioning on 2027-01-02.
 - Recorded catalog rehearsal evidence in the audit and prioritized single-owner
   launch preparation in TODO. Split the [production plan](docs/PRODUCTION_CHECKLIST.md)
   into local preparation, VPS acceptance and ongoing operations. Documented

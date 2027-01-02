@@ -23,22 +23,6 @@ class User < ApplicationRecord
   validates :status, presence: true, inclusion: { in: STATUSES }
   validates :locale, presence: true, inclusion: { in: I18n.available_locales.map(&:to_s) }
 
-  def self.registration_open_for?(email)
-    settings = ApplicationConfig.config.registration
-    return true unless settings.restricted
-
-    allowed = EmailNormalizer.normalize(settings.email)
-    allowed.present? && allowed == EmailNormalizer.normalize(email) && !exists?
-  end
-
-  def self.registration_role(email)
-    settings = ApplicationConfig.config.registration
-    return "member" unless settings.restricted
-
-    admins = settings.admin_emails.split(",").filter_map { |address| EmailNormalizer.normalize(address) }
-    admins.include?(EmailNormalizer.normalize(email)) ? "admin" : "member"
-  end
-
   def active?
     status == "active"
   end

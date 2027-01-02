@@ -5,8 +5,10 @@ Rails.application.routes.draw do
 
   root "home#show"
 
-  get "sign_up" => "registrations#new", as: :sign_up
-  post "sign_up" => "registrations#create"
+  if Rails.env.development? || Rails.env.test?
+    get "sign_up" => "registrations#new", as: :sign_up
+    post "sign_up" => "registrations#create"
+  end
 
   get "sign_in" => "sessions#new", as: :sign_in
   post "sign_in" => "sessions#create"

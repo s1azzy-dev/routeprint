@@ -10,9 +10,9 @@ Routeprint SHALL persist account-level identity separately from authentication
 methods and SHALL normalize account email addresses before validation.
 
 #### Scenario: Register account identity
-- **WHEN** an eligible visitor registers with a valid email, locale, password, and matching password confirmation
+- **WHEN** a visitor registers in development or test with a valid email, locale, password, and matching password confirmation
 - **THEN** Routeprint creates a user with a normalized unique primary email
-- **AND** the user is active with the member role unless the production admin rule applies
+- **AND** the user is active with the member role
 
 #### Scenario: Reject duplicate account email
 - **GIVEN** an account already exists for an email address
@@ -77,11 +77,11 @@ store only a digest of the session token.
 - **THEN** Routeprint updates `last_seen_at`
 
 ### Requirement: Password Authentication
-Routeprint SHALL support password registration, login, logout, and protected
-page access without exposing sensitive failure details.
+Routeprint SHALL support password registration in development and test,
+login, logout, and protected page access without exposing sensitive failure details.
 
 #### Scenario: Register with password
-- **WHEN** an eligible visitor submits valid registration credentials
+- **WHEN** a visitor submits valid registration credentials in development or test
 - **THEN** Routeprint creates the account, creates a password identity, signs the user in, and redirects to a protected Routeprint page
 
 #### Scenario: Reject invalid registration
@@ -117,48 +117,43 @@ page access without exposing sensitive failure details.
 - **WHEN** the user requests the dashboard
 - **THEN** Routeprint renders the dashboard for that user without exposing session tokens in Inertia props
 
-### Requirement: Single-owner production registration
-Production SHALL accept registration only on an empty installation for the
-single configured address after trimming surrounding whitespace and ignoring
-case. Only an accepted address listed in ADMIN_EMAILS SHALL receive admin
-at registration. Settings SHALL NOT alter existing roles or enable admin
-assignment outside production.
+### Requirement: Closed production registration
+Production SHALL have no public sign-up endpoints or sign-up invitation.
+Public registration where enabled SHALL create only members.
 
-#### Scenario: First registration as administrator
-- **GIVEN** production has no users and REGISTRATION_EMAIL matches an entry in the comma-separated admin list
-- **WHEN** a visitor submits valid credentials for that address with different case and surrounding spaces
-- **THEN** the new account is an active admin with a password identity and a session
+#### Scenario: Visitor in production
+- **WHEN** a guest opens sign-in or sends GET or POST to /sign_up
+- **THEN** sign-in offers no registration link and both sign-up methods return 404 even with legacy email settings
+- **AND** existing accounts can still sign in
 
-#### Scenario: Initial member
-- **GIVEN** the eligible production address is absent from the admin list or the list is blank
-- **WHEN** a visitor submits valid credentials and requests an admin role
-- **THEN** the account is a member without admin access
+#### Scenario: Local registration
+- **GIVEN** development or test
+- **WHEN** a visitor signs up with valid credentials and a submitted admin role
+- **THEN** the new account is a member
 
-#### Scenario: Closed registration
-- **GIVEN** the allowed address is missing or blank, the address differs even if listed as an admin, or any account exists including a suspended account
-- **WHEN** a guest posts the signup form directly, with valid or invalid password fields
-- **THEN** the response is HTTP 422 with the same localized closed message, “Регистрация сейчас закрыта” in Russian
-- **AND** no account, identity or session is created and the server configuration is never included in page props
+### Requirement: First administrator provisioning
+Only an operator with an interactive terminal SHALL be able to bootstrap
+the first administrator through the task. Inputs SHALL be hidden and
+excluded from command arguments, environment, logs and diagnostic output.
 
-#### Scenario: Eligible invalid password
-- **GIVEN** the production address is eligible
-- **WHEN** the password fails validation
-- **THEN** the visitor receives validation feedback and remains anonymous without consuming the signup opportunity
+#### Scenario: Empty installation
+- **GIVEN** no users exist
+- **WHEN** an operator enters a valid email and matching valid passwords
+- **THEN** one active admin and a password identity are created atomically
+- **AND** the admin can authenticate and no session is issued by the task
 
-#### Scenario: Concurrent submissions
-- **GIVEN** an empty production installation
-- **WHEN** two eligible signup requests race
-- **THEN** only one creates an account, identity and session and the other receives the closed response
+#### Scenario: Existing or concurrent account
+- **WHEN** a user already exists or two operators race to initialize the installation
+- **THEN** only the first creation can succeed and existing accounts and credentials are unchanged
 
-#### Scenario: Configuration changes
-- **GIVEN** an account already exists and registration or admin addresses change
-- **WHEN** the existing user signs in with valid credentials
-- **THEN** their role stays unchanged and a second registration remains closed
+#### Scenario: Invalid or unavailable input
+- **WHEN** input is invalid, interrupted, or supplied without an interactive terminal
+- **THEN** the task exits unsuccessfully without creating an account or printing credentials
 
-#### Scenario: Development and test defaults
-- **GIVEN** normal development or test settings
-- **WHEN** another visitor registers a distinct valid account
-- **THEN** registration succeeds with the member role
+#### Scenario: Remote execution
+- **WHEN** the operator invokes make production-admin-create
+- **THEN** Kamal runs the fixed interactive task in the current release using the operator terminal
+- **AND** no credentials are passed as command options
 
 ### Requirement: Password Reset
 Routeprint SHALL support digest-backed, time-bound, single-use password reset
