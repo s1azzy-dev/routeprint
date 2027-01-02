@@ -38,6 +38,8 @@ rules, or making cross-cutting decisions.
 | Current capability behavior | `openspec/specs/` |
 | Active feature changes | `openspec/changes/`, `bin/openspec list --json` |
 | Audit findings and closure evidence | `docs/AUDIT_2026-12-19.md` |
+| Single-owner release preparation, deployment and recovery | `docs/PRODUCTION_CHECKLIST.md` |
+| Production requirements, observability, reliability and incident planning | `docs/PRODUCTION_PLAN.md` |
 | Prioritized unimplemented work | `docs/TODO.md` |
 | Human project entrypoint | `README.md` |
 | Durable architecture decisions | `docs/adr/README.md`, then the specific ADR |

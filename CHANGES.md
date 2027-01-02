@@ -2,6 +2,17 @@
 
 ## 2027-01-01
 
+- Added a [production operations roadmap](docs/PRODUCTION_PLAN.md) covering
+  observability, reliability targets, incident response and phased adoption.
+- Production sign-up now requires an empty user table and a matching
+  `REGISTRATION_EMAIL`. Only accepted addresses listed in `ADMIN_EMAILS`
+  become admins. Existing roles and development/test sign-up are unchanged.
+- Recorded catalog rehearsal evidence in the audit and prioritized single-owner
+  launch preparation in TODO. Split the [production plan](docs/PRODUCTION_CHECKLIST.md)
+  into local preparation, VPS acceptance and ongoing operations. Documented
+  proposed reference file retention and database-only restore checks.
+- Reviewed the launch plan against the Twelve-Factor App and recorded
+  rollback retention, the migration downtime budget and Docker log rotation.
 - Accepted ADRs 0008 and 0009 for country and airline catalogs. Quarantine
   Wikidata rows with invalid evidence or ambiguous names, preserve linked
   identities and reject overlapping pages before publication. Reordered

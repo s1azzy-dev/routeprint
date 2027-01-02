@@ -285,6 +285,7 @@ en:
       en: English
       ru: Russian
     registrations:
+      closed: Registration is currently closed.
       created: Account created.
       heading: Create account
       invalid: Check the registration details.
